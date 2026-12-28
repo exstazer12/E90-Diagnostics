@@ -59,7 +59,7 @@ class App(Winter, Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.8.0")
+        root.title("E90 Diagnostics  /  v0.8.1")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -443,7 +443,7 @@ class App(Winter, Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.8.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.8.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 

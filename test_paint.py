@@ -45,7 +45,7 @@ class PaintTest(unittest.TestCase):
             self.assertEqual(paint.vehicle_spec(saved, b)["fuel"], "Дизель")
             self.assertEqual(paint.vehicle_spec(saved, ""), {})
             self.assertEqual(paint.vehicle_spec(saved, "", True)["model"], "330i")
-            self.assertNotIn("WBA", g.path.read_text())
+            self.assertNotIn("WBA", g.path.read_text(encoding="utf-8"))
 
     def test_no_vehicle_assumptions(self):
         settings = {}
