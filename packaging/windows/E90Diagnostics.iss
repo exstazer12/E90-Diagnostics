@@ -1,5 +1,5 @@
 #define AppName "E90 Diagnostics"
-#define AppVersion "0.2.1"
+#define AppVersion "0.3.0"
 #define AppExeName "E90Diagnostics.exe"
 
 [Setup]
@@ -11,24 +11,22 @@ DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExeName}
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 WizardStyle=modern
 WizardImageFile=..\..\assets\installer-wizard.bmp
 WizardSmallImageFile=..\..\assets\installer-small.bmp
 SetupIconFile=..\..\assets\e90-diagnostics.ico
 OutputDir=..\..\dist\windows-installer
-OutputBaseFilename=E90Diagnostics-Setup-0.2.1
+OutputBaseFilename=E90Diagnostics-Setup-0.3.0
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.2.1.0
+VersionInfoVersion=0.3.0.0
 VersionInfoCompany=E90 Diagnostics
 VersionInfoDescription=Installer for E90 Diagnostics
 VersionInfoProductName=E90 Diagnostics
-VersionInfoProductVersion=0.2.1
+VersionInfoProductVersion=0.3.0
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
@@ -40,6 +38,8 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 [Files]
 Source: "..\..\dist\windows\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+
+Source: "..\..\PyDIABAS-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"

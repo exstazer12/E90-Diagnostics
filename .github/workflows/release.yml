@@ -17,8 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          architecture: x86
       - name: Install build tools
         run: python -m pip install -r requirements-build.txt
+      - name: Verify API architecture and run tests
+        run: |
+          python -c "import struct, importlib.metadata as m; assert struct.calcsize('P') == 4 and m.version('PyDIABAS') == '1.2.0'"
+          python -m unittest -v
       - name: Build application
         run: pyinstaller --noconfirm --clean --windowed --onefile --name E90Diagnostics --distpath dist/windows --workpath build/windows --icon assets/e90-diagnostics.ico --add-data "assets/e90-diagnostics.png;assets" main.py
       - name: Install Inno Setup
@@ -29,7 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist/windows-installer/E90Diagnostics-Setup-0.2.1.exe
+          path: dist/windows-installer/E90Diagnostics-Setup-0.3.0.exe
           if-no-files-found: error
 
   macos:
@@ -44,11 +49,11 @@ jobs:
       - name: Build macOS application
         run: pyinstaller --noconfirm --clean --windowed --name "E90 Diagnostics" --osx-bundle-identifier com.e90diagnostics.desktop --icon assets/e90-diagnostics.icns --add-data "assets/e90-diagnostics.png:assets" main.py
       - name: Package disk image
-        run: hdiutil create -volname "E90 Diagnostics" -srcfolder "dist/E90 Diagnostics.app" -ov -format UDZO "dist/E90Diagnostics-0.2.1-macOS-arm64.dmg"
+        run: hdiutil create -volname "E90 Diagnostics" -srcfolder "dist/E90 Diagnostics.app" -ov -format UDZO "dist/E90Diagnostics-0.3.0-macOS-arm64.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-installer
-          path: dist/E90Diagnostics-0.2.1-macOS-arm64.dmg
+          path: dist/E90Diagnostics-0.3.0-macOS-arm64.dmg
           if-no-files-found: error
 
   linux:
@@ -70,7 +75,7 @@ jobs:
           install -m 644 assets/icon-256.png dist/linux-root/usr/share/icons/hicolor/256x256/apps/e90-diagnostics.png
           cat > dist/linux-root/DEBIAN/control <<'EOF'
           Package: e90-diagnostics
-          Version: 0.2.1
+          Version: 0.3.0
           Section: utils
           Priority: optional
           Architecture: amd64
@@ -88,17 +93,17 @@ jobs:
           Terminal=false
           Categories=Utility;System;
           EOF
-          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.2.1-amd64.deb
+          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.3.0-amd64.deb
           mkdir -p dist/linux-portable/E90Diagnostics
           install -m 755 dist/E90Diagnostics dist/linux-portable/E90Diagnostics/E90Diagnostics
           cp README.md dist/linux-portable/E90Diagnostics/README.md
-          tar -czf dist/E90Diagnostics-0.2.1-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
+          tar -czf dist/E90Diagnostics-0.3.0-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
       - uses: actions/upload-artifact@v4
         with:
           name: linux-installers
           path: |
-            dist/E90Diagnostics-0.2.1-amd64.deb
-            dist/E90Diagnostics-0.2.1-Linux-x64.tar.gz
+            dist/E90Diagnostics-0.3.0-amd64.deb
+            dist/E90Diagnostics-0.3.0-Linux-x64.tar.gz
           if-no-files-found: error
 
   release:
@@ -112,5 +117,9 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            Windows x86 • Чтение D_MOTOR (IDENT и FS_LESEN) через установленный INPA/EDIABAS и K+DCAN. Поиск выбранного кода в Google.
+            На автомобиле не проверено. Обе команды стирания отключены. Приборы и графики демонстрационные. macOS и Linux работают только в режиме симуляции.
+            Установщик Windows не подписан. Возможны предупреждения SmartScreen и неизвестного издателя. Сборка macOS также не подписана.
           files: release-assets/**/*

@@ -1,1 +1,2 @@
 PyInstaller==6.22.3
+PyDIABAS==1.2.0; sys_platform == "win32"
