@@ -9,12 +9,21 @@ from collections import deque
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from PIL import Image, ImageOps, ImageTk
+from PIL import Image, ImageOps
 
 import handbook
 import telemetry as tm
 from ediabas_client import fault_code
 from garage import Garage
+
+
+def tk_photo(image):
+    from io import BytesIO
+
+    buf = BytesIO()
+    image.save(buf, format="PNG")
+    return tk.PhotoImage(data=buf.getvalue(), format="png")
+
 
 PALETTES = {
     "Зелёная": (
@@ -315,7 +324,7 @@ class Features:
                 with Image.open(path.get()) as img:
                     thumb = ImageOps.exif_transpose(img)
                     thumb.thumbnail((500, 145))
-                    photo.img = ImageTk.PhotoImage(thumb)
+                    photo.img = tk_photo(thumb)
                 photo.config(image=photo.img, text="")
             except (OSError, ValueError, Image.DecompressionBombError):
                 photo.config(text="Не удалось открыть фото")

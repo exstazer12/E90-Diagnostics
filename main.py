@@ -1,5 +1,5 @@
 import paint as bodypaint
-from PIL import Image, ImageTk
+from PIL import Image
 import os
 import queue
 import re
@@ -18,7 +18,7 @@ import lighting
 import telemetry as tm
 import updater
 from ediabas_client import fault_code
-from features import PALETTES, Features
+from features import PALETTES, Features, tk_photo
 from light_panel import LightPanel
 
 BG = "#101216"
@@ -56,7 +56,7 @@ class App(Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.7.0")
+        root.title("E90 Diagnostics  /  v0.7.1")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -97,7 +97,7 @@ class App(Features, LightPanel):
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         self.label(side, "E90", 32, RED, True).pack(anchor="w", padx=18, pady=(20, 0))
-        self.label(side, "DIAGNOSTICS  /  0.7.0", 11, MUTED).pack(
+        self.label(side, "DIAGNOSTICS  /  0.7.1", 11, MUTED).pack(
             anchor="w", padx=18, pady=(0, 16)
         )
         main = tk.Frame(root, bg=BG)
@@ -146,7 +146,7 @@ class App(Features, LightPanel):
             self.cars = {}
             for i, name in enumerate(bodypaint.NAMES):
                 x, y = i % 3 * n, i // 3 * n
-                self.cars[name] = ImageTk.PhotoImage(
+                self.cars[name] = tk_photo(
                     atlas.crop((x, y + n // 5, x + n, y + 5 * n // 6)).resize(
                         (210, 133), Image.Resampling.LANCZOS
                     )
@@ -154,7 +154,7 @@ class App(Features, LightPanel):
         with Image.open(asset_path("assets/car.png")) as original:
             from PIL import ImageOps
 
-            self.cars[None] = ImageTk.PhotoImage(ImageOps.fit(original, (210, 133)))
+            self.cars[None] = tk_photo(ImageOps.fit(original, (210, 133)))
         self.pdf_button = self.action(top, "PDF", self.report_dialog)
         self.status = self.label(main, "", 16, WHITE, True, BG)
         self.status.pack(anchor="w", pady=(10, 4))
@@ -360,7 +360,7 @@ class App(Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.7.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.7.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 
