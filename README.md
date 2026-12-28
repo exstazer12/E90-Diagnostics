@@ -1,4 +1,4 @@
-# E90 Diagnostics · 0.4.1
+# E90 Diagnostics · 0.4.2
 
 <img align="right" width="145" src="assets/car.png" alt="BMW E90 в мастерской">
 
@@ -6,7 +6,7 @@
 
 **Хочешь подключить машину?** Нужна Windows с драйвером кабеля и настроенным EDIABAS. На автомобиле версия пока не проверялась. Стирание отключено. Поддержано чтение памяти двигателя, без вымышленных показаний приборов.
 
-[Все загрузки](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.4.1) · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение)
+[Все загрузки](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.4.2) · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение)
 
 Python и библиотеки интерфейса уже внутри. Выбери **один** способ установки. Сборки Windows и macOS без сертификата издателя. При предупреждении SmartScreen или Gatekeeper проверь источник файла. Не отключай системную защиту.
 
@@ -18,11 +18,11 @@ Python и библиотеки интерфейса уже внутри. Выб�
 
 ## Windows
 
-[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-Setup-0.4.1.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
+[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-Setup-0.4.2.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
 
 ```powershell
-$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.4.1.exe'
-Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-Setup-0.4.1.exe' -OutFile $file -ErrorAction Stop
+$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.4.2.exe'
+Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-Setup-0.4.2.exe' -OutFile $file -ErrorAction Stop
 Start-Process -FilePath $file -Wait
 ```
 
@@ -30,13 +30,13 @@ Start-Process -FilePath $file -Wait
 
 ## Mac
 
-[Скачать DMG для Apple Silicon](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-0.4.1-macOS-arm64.dmg). Открой образ и перетащи E90 Diagnostics в Applications. Или нажми **⌘ + пробел**, введи «Терминал» и вставь блок целиком. Команды сохранят программу в личной папке приложений и не заменят существующую копию.
+[Скачать DMG для Apple Silicon](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-0.4.2-macOS-arm64.dmg). Открой образ и перетащи E90 Diagnostics в Applications. Или нажми **⌘ + пробел**, введи «Терминал» и вставь блок целиком. Команды сохранят программу в личной папке приложений и не заменят существующую копию.
 
 ```bash
 (
   set -e
   work=$(mktemp -d)
-  curl -fL 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-0.4.1-macOS-arm64.dmg' -o "$work/E90.dmg"
+  curl -fL 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-0.4.2-macOS-arm64.dmg' -o "$work/E90.dmg"
   hdiutil attach "$work/E90.dmg" -readonly -nobrowse -mountpoint "$work/disk"
   trap 'hdiutil detach "$work/disk"' EXIT
   mkdir -p "$HOME/Applications"
@@ -60,20 +60,20 @@ Start-Process -FilePath $file -Wait
 
 В графической сессии X11 или XWayland открой терминал сочетанием **Ctrl + Alt + T**. Выбери один вариант для x86-64 с glibc 2.35 или новее.
 
-**Ubuntu 22.04+ или Debian 12+** • [Скачать DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-0.4.1-amd64.deb). APT установит системные зависимости. При вводе пароля символы могут не отображаться.
+**Ubuntu 22.04+ или Debian 12+** • [Скачать DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-0.4.2-amd64.deb). APT установит системные зависимости. При вводе пароля символы могут не отображаться.
 
 ```bash
-curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-0.4.1-amd64.deb &&
-sudo apt install ./E90Diagnostics-0.4.1-amd64.deb &&
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-0.4.2-amd64.deb &&
+sudo apt install ./E90Diagnostics-0.4.2-amd64.deb &&
 e90-diagnostics
 ```
 
-**Другие дистрибутивы** • [Скачать архив](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-0.4.1-Linux-x64.tar.gz). Нужны zlib, X11, Xext, Xrender, Xft, Xss и Fontconfig.
+**Другие дистрибутивы** • [Скачать архив](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-0.4.2-Linux-x64.tar.gz). Нужны zlib, X11, Xext, Xrender, Xft, Xss и Fontconfig.
 
 ```bash
-mkdir -p "$HOME/E90-0.4.1" && cd "$HOME/E90-0.4.1" &&
-curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.1/E90Diagnostics-0.4.1-Linux-x64.tar.gz &&
-tar -xzf E90Diagnostics-0.4.1-Linux-x64.tar.gz &&
+mkdir -p "$HOME/E90-0.4.2" && cd "$HOME/E90-0.4.2" &&
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.2/E90Diagnostics-0.4.2-Linux-x64.tar.gz &&
+tar -xzf E90Diagnostics-0.4.2-Linux-x64.tar.gz &&
 ./E90Diagnostics/E90Diagnostics
 ```
 

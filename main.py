@@ -22,7 +22,7 @@ class App:
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title('E90 Diagnostics  /  v0.4.1'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
+        root.title('E90 Diagnostics  /  v0.4.2'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
         try:
             self.icon=tk.PhotoImage(file=asset_path('assets/e90-diagnostics.png'))
             root.iconphoto(True,self.icon)
@@ -41,7 +41,7 @@ class App:
         side.pack(side='left',fill='y')
         side.pack_propagate(False)
         self.label(side,'E90',32,RED,True).pack(anchor='w',padx=18,pady=(20,0))
-        self.label(side,'DIAGNOSTICS  /  0.4.1',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
+        self.label(side,'DIAGNOSTICS  /  0.4.2',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
         self.link_button=self.themed_button(side,'Подключить',self.connection,base=RED,fg=WHITE)
         self.demo_button=self.themed_button(side,'Демо',self.demo)
         self.usb_button=self.themed_button(side,'Проверить кабель',self.scan)
@@ -135,7 +135,7 @@ class App:
         return tk.Label(parent,text=text,font=('Arial',size,'bold' if bold else 'normal'),fg=color,bg=bg,anchor='w')
     def about(self):
         from tkinter import messagebox
-        messagebox.showinfo('О программе','E90 Diagnostics v0.4.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
+        messagebox.showinfo('О программе','E90 Diagnostics v0.4.2\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
     def panel(self,parent): return tk.Frame(parent,bg=PANEL,highlightbackground=LINE,highlightthickness=1)
     def themed_button(self,parent,text,command,anchor='center',padx=14,pady=9,base=LINE,fg=WHITE,hover='#414650',pressed='#252932',font=('Arial',12)):
         b=tk.Label(parent,text=text,anchor=anchor,cursor='hand2',bg=base,fg=fg,font=font,padx=padx,pady=pady,highlightthickness=1,highlightbackground=LINE)
