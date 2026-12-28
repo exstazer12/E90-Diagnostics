@@ -13,8 +13,8 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
           architecture: x86
@@ -47,7 +47,7 @@ jobs:
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
           $app = Start-Process $exe -ArgumentList "--self-test" -PassThru
           if (!$app.WaitForExit(60000) -or $app.ExitCode) { throw "Windows app failed" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-installer
           path: dist/windows-installer/E90Diagnostics-Setup-0.3.1.exe
@@ -56,8 +56,8 @@ jobs:
   macos:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - name: Install build tools
@@ -72,7 +72,7 @@ jobs:
           hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$mount"
           trap 'hdiutil detach "$mount"' EXIT
           "$mount/E90 Diagnostics.app/Contents/MacOS/E90 Diagnostics" --self-test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-installer
           path: dist/E90Diagnostics-0.3.1-macOS-arm64.dmg
@@ -81,8 +81,8 @@ jobs:
   linux:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - name: Install build tools
@@ -128,7 +128,7 @@ jobs:
           xvfb-run -a /usr/bin/e90-diagnostics --self-test
           tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP"
           xvfb-run -a "$RUNNER_TEMP/E90Diagnostics/E90Diagnostics" --self-test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: linux-installers
           path: |
@@ -141,11 +141,11 @@ jobs:
     needs: [windows, macos, linux]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           path: release-assets
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3.1.1
         with:
           fail_on_unmatched_files: true
           body: |
