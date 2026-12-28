@@ -108,3 +108,13 @@ tar -xzf E90Diagnostics-0.4.4-Linux-x64.tar.gz &&
 ## Для разработчиков
 
 Python 3.12 с Tkinter, в Windows x86. Для сборки выполни `python -m pip install -r requirements-build.txt`, для запуска — `python main.py`. [Команды сборки](.github/workflows/release.yml) · [PyDIABAS](https://pypi.org/project/PyDIABAS/1.2.0/) · [pySerial](https://pypi.org/project/pyserial/3.5/).
+
+### Проверка релиза на Mac с Apple Silicon
+
+Windows и Linux проверяются в GitHub Actions. Для проверки Mac локально нужны Python 3.12 с Tkinter и доверенный локальный тег. Скрипт создаёт временное окружение, запускает тесты, собирает образ и проверяет запуск из него. Готовый образ остаётся в `dist`. Фоновый агент не устанавливается.
+
+```bash
+./packaging/release-mac.sh v0.4.4
+```
+
+Для нового релиза подготовь `releases/vX.Y.Z.md`, отправь тег в GitHub и запусти скрипт с этим тегом и флагом `--publish`. Нужен авторизованный GitHub CLI. Скрипт дождётся успешной проверки Windows и Linux, получит файлы того же коммита и опубликует все четыре пакета. Без флага публикации нет.
