@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ctypes.util import find_library
 import os
 import re
 import sys
@@ -35,6 +36,13 @@ def _job_result_rows(result):
     return rows
 
 
+def _prepare_api_path():
+    """Expose the standard install only to this process if PATH has no API."""
+    folder = r"C:\EDIABAS\BIN"
+    if not find_library("api32") and os.path.isfile(os.path.join(folder, "API32.DLL")):
+        os.environ["PATH"] = os.pathsep.join(filter(None, (folder, os.environ.get("PATH"))))
+
+
 def read_engine_diagnostics() -> dict:
     """Connect through the existing EDIABAS configuration and read D_MOTOR."""
     if os.name != "nt":
@@ -43,6 +51,7 @@ def read_engine_diagnostics() -> dict:
     if sys.maxsize > 2**32:
         raise RuntimeError("Для API32.DLL нужен Python x86.")
     try:
+        _prepare_api_path()
         from pydiabas import PyDIABAS
         from pydiabas.ecu import ECU
     except Exception as exc:

@@ -1,5 +1,5 @@
 #define AppName "E90 Diagnostics"
-#define AppVersion "0.3.0"
+#define AppVersion "0.3.1"
 #define AppExeName "E90Diagnostics.exe"
 
 [Setup]
@@ -17,16 +17,16 @@ WizardImageFile=..\..\assets\installer-wizard.bmp
 WizardSmallImageFile=..\..\assets\installer-small.bmp
 SetupIconFile=..\..\assets\e90-diagnostics.ico
 OutputDir=..\..\dist\windows-installer
-OutputBaseFilename=E90Diagnostics-Setup-0.3.0
+OutputBaseFilename=E90Diagnostics-Setup-0.3.1
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.3.0.0
+VersionInfoVersion=0.3.1.0
 VersionInfoCompany=E90 Diagnostics
 VersionInfoDescription=Installer for E90 Diagnostics
 VersionInfoProductName=E90 Diagnostics
-VersionInfoProductVersion=0.3.0
+VersionInfoProductVersion=0.3.1
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
@@ -36,6 +36,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные ярлыки:"; Flags: unchecked
 
 [Files]
+Source: "..\..\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\windows\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -44,6 +45,8 @@ Source: "..\..\PyDIABAS-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\{#AppExeName}"; Tasks: desktopicon
+
+Name: "{autoprograms}\{#AppName} — Инструкция"; Filename: "{app}\README.txt"
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Запустить E90 Diagnostics"; Flags: nowait postinstall skipifsilent

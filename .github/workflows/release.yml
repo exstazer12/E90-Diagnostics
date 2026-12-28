@@ -25,16 +25,32 @@ jobs:
           python -c "import struct, importlib.metadata as m; assert struct.calcsize('P') == 4 and m.version('PyDIABAS') == '1.2.0'"
           python -m unittest -v
       - name: Build application
-        run: pyinstaller --noconfirm --clean --windowed --onefile --name E90Diagnostics --distpath dist/windows --workpath build/windows --icon assets/e90-diagnostics.ico --add-data "assets/e90-diagnostics.png;assets" main.py
+        run: |
+          $runtime = Join-Path $env:pythonLocation "vcruntime140.dll"
+          if (!(Test-Path $runtime)) { throw "Missing x86 Visual C++ runtime" }
+          pyinstaller --add-binary "$runtime;." --hidden-import pydiabas.ecu.base --hidden-import pydiabas.ediabas.api32 --noconfirm --clean --windowed --onefile --name E90Diagnostics --distpath dist/windows --workpath build/windows --icon assets/e90-diagnostics.ico --add-data "assets/e90-diagnostics.png;assets" main.py
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build Windows installer
         working-directory: packaging/windows
         run: iscc E90Diagnostics.iss
+      - name: Install and launch the packaged Windows app
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP "E90Smoke"
+          $setup = Start-Process ./dist/windows-installer/E90Diagnostics-Setup-0.3.1.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
+          if ($setup.ExitCode) { throw "Setup failed" }
+          $exe = Join-Path $dest "E90Diagnostics.exe"
+          $entries = pyi-archive_viewer -l -r $exe | Out-String
+          foreach ($item in @("vcruntime140.dll", "pydiabas.ecu.base", "pydiabas.ediabas.api32", "_tkinter.pyd", "python312.dll")) {
+            if (!$entries.Contains($item) -and !$entries.ToLower().Contains($item)) { throw "Missing $item" }
+          }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $app = Start-Process $exe -ArgumentList "--self-test" -PassThru
+          if (!$app.WaitForExit(60000) -or $app.ExitCode) { throw "Windows app failed" }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist/windows-installer/E90Diagnostics-Setup-0.3.0.exe
+          path: dist/windows-installer/E90Diagnostics-Setup-0.3.1.exe
           if-no-files-found: error
 
   macos:
@@ -49,15 +65,21 @@ jobs:
       - name: Build macOS application
         run: pyinstaller --noconfirm --clean --windowed --name "E90 Diagnostics" --osx-bundle-identifier com.e90diagnostics.desktop --icon assets/e90-diagnostics.icns --add-data "assets/e90-diagnostics.png:assets" main.py
       - name: Package disk image
-        run: hdiutil create -volname "E90 Diagnostics" -srcfolder "dist/E90 Diagnostics.app" -ov -format UDZO "dist/E90Diagnostics-0.3.0-macOS-arm64.dmg"
+        run: hdiutil create -volname "E90 Diagnostics" -srcfolder "dist/E90 Diagnostics.app" -ov -format UDZO "dist/E90Diagnostics-0.3.1-macOS-arm64.dmg"
+      - name: Launch app from mounted disk image
+        run: |
+          mount="$RUNNER_TEMP/e90"
+          hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$mount"
+          trap 'hdiutil detach "$mount"' EXIT
+          "$mount/E90 Diagnostics.app/Contents/MacOS/E90 Diagnostics" --self-test
       - uses: actions/upload-artifact@v4
         with:
           name: macos-installer
-          path: dist/E90Diagnostics-0.3.0-macOS-arm64.dmg
+          path: dist/E90Diagnostics-0.3.1-macOS-arm64.dmg
           if-no-files-found: error
 
   linux:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -75,10 +97,11 @@ jobs:
           install -m 644 assets/icon-256.png dist/linux-root/usr/share/icons/hicolor/256x256/apps/e90-diagnostics.png
           cat > dist/linux-root/DEBIAN/control <<'EOF'
           Package: e90-diagnostics
-          Version: 0.3.0
+          Version: 0.3.1
           Section: utils
           Priority: optional
           Architecture: amd64
+          Depends: libc6 (>= 2.35), zlib1g, libx11-6, libxext6, libxrender1, libxft2, libxss1, libfontconfig1, fonts-dejavu-core
           Maintainer: E90 Diagnostics
           Description: Demonstration dashboard for BMW E90
            Simulated dashboard data only; no vehicle connection is implemented.
@@ -93,17 +116,24 @@ jobs:
           Terminal=false
           Categories=Utility;System;
           EOF
-          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.3.0-amd64.deb
+          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.3.1-amd64.deb
           mkdir -p dist/linux-portable/E90Diagnostics
           install -m 755 dist/E90Diagnostics dist/linux-portable/E90Diagnostics/E90Diagnostics
           cp README.md dist/linux-portable/E90Diagnostics/README.md
-          tar -czf dist/E90Diagnostics-0.3.0-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
+          tar -czf dist/E90Diagnostics-0.3.1-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
+      - name: Install DEB and launch both Linux packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth ./dist/*.deb
+          xvfb-run -a /usr/bin/e90-diagnostics --self-test
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP"
+          xvfb-run -a "$RUNNER_TEMP/E90Diagnostics/E90Diagnostics" --self-test
       - uses: actions/upload-artifact@v4
         with:
           name: linux-installers
           path: |
-            dist/E90Diagnostics-0.3.0-amd64.deb
-            dist/E90Diagnostics-0.3.0-Linux-x64.tar.gz
+            dist/E90Diagnostics-0.3.1-amd64.deb
+            dist/E90Diagnostics-0.3.1-Linux-x64.tar.gz
           if-no-files-found: error
 
   release:
@@ -119,6 +149,8 @@ jobs:
         with:
           fail_on_unmatched_files: true
           body: |
+            Python и Tcl/Tk входят во все сборки. Windows включает Visual C++ Runtime и PyDIABAS. В Linux используйте APT для системных зависимостей DEB. Для архива нужны glibc 2.35+ и графическая среда X11/XWayland.
+            Драйвер кабеля, EDIABAS и данные D_MOTOR устанавливаются отдельно. Программа автоматически проверяет стандартную папку EDIABAS.
             Windows x86 • Чтение D_MOTOR (IDENT и FS_LESEN) через установленный INPA/EDIABAS и K+DCAN. Поиск выбранного кода в Google.
             На автомобиле не проверено. Обе команды стирания отключены. Приборы и графики демонстрационные. macOS и Linux работают только в режиме симуляции.
             Установщик Windows не подписан. Возможны предупреждения SmartScreen и неизвестного издателя. Сборка macOS также не подписана.

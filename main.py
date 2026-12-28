@@ -15,7 +15,7 @@ class App:
         self.root=root; self.start=time.monotonic(); self.running=True; self.elapsed=0; self.last=self.start
         self.history=deque(maxlen=120); self.page='Обзор'; self.buttons={}
         self.diag_report=None; self.diag_message='Автомобиль не подключён' if os.name=='nt' else 'Режим демонстрации. Подключение доступно только в Windows.'; self.diag_busy=False; self.diag_queue=queue.Queue(); self.fault_items=[]
-        root.title('E90 Diagnostics  /  v0.3.0'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
+        root.title('E90 Diagnostics  /  v0.3.1'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
         try:
             self.icon=tk.PhotoImage(file=asset_path('assets/e90-diagnostics.png'))
             root.iconphoto(True,self.icon)
@@ -36,7 +36,7 @@ class App:
         root.bind_all('<Control-q>',lambda _e:root.destroy())
         side=tk.Frame(root,bg=PANEL,width=220); side.pack(side='left',fill='y'); side.pack_propagate(False)
         self.label(side,'E90',32,RED,bold=True).pack(anchor='w',padx=22,pady=(28,0))
-        self.label(side,'DIAGNOSTICS  /  0.3.0',11,MUTED).pack(anchor='w',padx=22,pady=(0,30))
+        self.label(side,'DIAGNOSTICS  /  0.3.1',11,MUTED).pack(anchor='w',padx=22,pady=(0,30))
         for name in ('Обзор','Графики','Диагностика'):
             b=self.themed_button(side,name,lambda n=name:self.show(n),anchor='w',padx=22,pady=13,base=PANEL,hover=LINE,pressed='#404650',font=('Arial',14))
             b.pack(fill='x'); self.buttons[name]=b
@@ -50,7 +50,7 @@ class App:
         return tk.Label(parent,text=text,font=('Arial',size,'bold' if bold else 'normal'),fg=color,bg=bg,anchor='w')
     def about(self):
         from tkinter import messagebox
-        messagebox.showinfo('О программе','E90 Diagnostics v0.3.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nПриборы и графики пока демонстрационные.',parent=self.root)
+        messagebox.showinfo('О программе','E90 Diagnostics v0.3.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nПриборы и графики пока демонстрационные.',parent=self.root)
     def panel(self,parent): return tk.Frame(parent,bg=PANEL,highlightbackground=LINE,highlightthickness=1)
     def themed_button(self,parent,text,command,anchor='center',padx=14,pady=9,base=LINE,fg=WHITE,hover='#414650',pressed='#252932',font=('Arial',12)):
         b=tk.Label(parent,text=text,anchor=anchor,cursor='hand2',bg=base,fg=fg,font=font,padx=padx,pady=pady,highlightthickness=1,highlightbackground=LINE)
@@ -97,7 +97,7 @@ class App:
         self.search_button.pack(side='left',padx=(8,0))
 
         note=self.panel(self.body); note.pack(fill='x',pady=(8,0))
-        self.label(note,'Закрой INPA и Tool32. Для связи нужны настроенные EDIABAS и OBD.ini.',10,MUTED).pack(anchor='w',padx=14,pady=9)
+        self.label(note,'Для связи нужны драйвер K+DCAN и EDIABAS. Закрой INPA и Tool32.',10,MUTED).pack(anchor='w',padx=14,pady=9)
         listing=self.panel(self.body); listing.pack(fill='both',expand=True,pady=(8,0))
         self.label(listing,'ОШИБКИ БЛОКА ДВИГАТЕЛЯ',11,MUTED,True).pack(anchor='w',padx=12,pady=(10,4))
         self.fault_list=tk.Listbox(listing,bg='#111419',fg=WHITE,selectbackground='#71313a',selectforeground=WHITE,highlightthickness=0,relief='flat',font=('Arial',12),height=8)
@@ -254,8 +254,23 @@ class App:
 if __name__=='__main__':
     root=tk.Tk(); app=App(root)
     if '--self-test' in sys.argv:
-        def test():
-            for name in app.buttons: app.show(name); root.update_idletasks(); app.render()
-            assert app.clear_all_button.cget('state')=='disabled'; app.show('Графики'); app.toggle(); app.toggle(); app.show('Обзор'); assert len(app.history)>0; print('GUI smoke test OK'); root.destroy()
-        root.after(1200,test)
-    root.mainloop()
+        import importlib.util
+        try:
+            root.update_idletasks()
+            assert app.icon is not None
+            if sys.platform == 'win32':
+                assert sys.maxsize < 2**32 and importlib.util.find_spec('pydiabas')
+            for name in app.buttons:
+                app.show(name)
+                root.update_idletasks()
+                app.render()
+            assert app.clear_all_button.cget('state') == 'disabled'
+            app.show('Графики')
+            app.toggle()
+            app.toggle()
+            app.show('Обзор')
+            assert app.history
+        finally:
+            root.destroy()
+    else:
+        root.mainloop()

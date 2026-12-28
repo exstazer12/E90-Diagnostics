@@ -20,7 +20,19 @@ class DiagnosticsTests(unittest.TestCase):
             app.fault_items = []
             self.assertFalse(app.selected_code())
 
-    def test_read(self):
+    def test_api_path(self):
+        with patch.object(client, "find_library", return_value=None) as lookup, \
+                patch("os.path.isfile", return_value=True), \
+                patch.dict("os.environ", {"PATH": "original"}):
+            client._prepare_api_path()
+            expected = r"C:\EDIABAS\BIN" + client.os.pathsep + "original"
+            self.assertEqual(client.os.environ["PATH"], expected)
+            lookup.return_value = "configured"
+            client._prepare_api_path()
+            self.assertEqual(client.os.environ["PATH"], expected)
+
+    @patch.object(client, "_prepare_api_path")
+    def test_read(self, prepare):
         session = Mock()
         ecu = Mock()
         ecu.get_jobs.return_value = dict.fromkeys(["IDENT", "FS_LESEN", "FS_LOESCHEN"])
