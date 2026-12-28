@@ -247,6 +247,17 @@ class LightPanel:
             (67, 425, 42, 12),
             (100, 429, 16, 9),
         ]
+        if not self.settings.get("legacy"):
+            coords = [
+                (54, 34, 13, 10),
+                (68, 23, 11, 9),
+                (50, 48, 13, 5),
+                (58, 64, 14, 7),
+                (39, 45, 7, 13),
+                (46, 421, 9, 15),
+                (56, 428, 14, 10),
+                (73, 435, 16, 6),
+            ]
         for i, (pattern, label) in enumerate(lights.OUTPUTS.items()):
             dy = (bottom - 67) / 8
             y = 52 + (i + 0.5) * dy

@@ -26,6 +26,16 @@ def tk_photo(image):
 
 
 PALETTES = {
+    "Зимняя": (
+        "#edf3fc",
+        "#e0ebfb",
+        "#d3e2f6",
+        "#096efa",
+        "#14243d",
+        "#516785",
+        "#fefeff",
+        "#f8fbff",
+    ),
     "Зелёная": (
         "#0b0e11",
         "#101417",
@@ -96,6 +106,9 @@ class Features:
             Garage() if "--self-test" not in sys.argv else Garage(Path(os.devnull))
         )
         self.settings = self.garage.data
+        if "legacy" not in self.settings:
+            self.settings["classic_theme"] = self.settings["theme"]
+            self.settings.update(legacy=False, theme="Зимняя")
         self.windows = {}
         self.scenario = tm.SCENARIOS[0]
         self.vehicle = None
@@ -132,7 +145,26 @@ class Features:
         return win
 
     def show_page(self, key):
-        self.windows[key].lift()
+        self.current_page = key
+        page = self.windows[key]
+        tk.Misc.lift(page)
+        if (
+            key != "body"
+            and not self.settings.get("legacy")
+            and self.root.winfo_viewable()
+        ):
+            # Keep the controls alive while revealing the selected page.
+            start = time.monotonic()
+
+            def slide():
+                if self.current_page != key or not page.winfo_exists():
+                    return
+                t = min(1, (time.monotonic() - start) / 0.22)
+                page.place_configure(y=round(11 * (1 - t) ** 3))
+                if t < 1:
+                    self.root.after(16, slide)
+
+            slide()
         for name, button in self.nav.items():
             button.action_accent = name == key
             self.paint(button)
@@ -192,13 +224,19 @@ class Features:
             opts["foreground"] = palette[4]
             if w.action_accent:
                 opts["foreground"] = (
-                    "#ffffff" if self.settings["theme"] == "Светлая" else "#101216"
+                    "#ffffff"
+                    if self.settings["theme"] in ("Светлая", "Зимняя")
+                    else "#101216"
                 )
         if getattr(w, "nav", False):
             opts.update(
                 background=palette[7 if w.action_accent else 1],
-                foreground=palette[3],
-                highlightbackground=palette[3 if w.action_accent else 1],
+                foreground=palette[
+                    3 if w.action_accent or self.settings.get("legacy") else 4
+                ],
+                highlightbackground=palette[
+                    (3 if self.settings.get("legacy") else 7) if w.action_accent else 1
+                ],
                 pady=12,
                 font=("Arial", 15 if self.settings["large"] else 13),
             )
@@ -207,6 +245,16 @@ class Features:
 
     def preferences(self):
         win = self.window("preferences", "Настройки", "485x310")
+        legacy = tk.BooleanVar(win, value=self.settings.get("legacy", False))
+        snow = tk.BooleanVar(win, value=self.settings.get("snow", True))
+        controls = self.strip(win)
+        self.old_switch = ttk.Checkbutton(
+            controls, text="Старый интерфейс", variable=legacy
+        )
+        self.old_switch.pack(side="left", padx=5)
+        ttk.Checkbutton(controls, text="Снег на зимнем обзоре", variable=snow).pack(
+            side="left", padx=8
+        )
         self.info(win, "Тема приложения • сохраняется сразу")
         theme = tk.StringVar(win, value=self.settings["theme"])
         switch = ttk.Combobox(
@@ -216,6 +264,9 @@ class Features:
 
         def select_theme(_):
             self.settings["theme"] = theme.get()
+            self.settings[
+                "classic_theme" if self.settings["legacy"] else "winter_theme"
+            ] = theme.get()
             self.paint()
             self.render_lights()
             self.redraw_nodes()
@@ -263,7 +314,38 @@ class Features:
             "Авто использует код краски из FRM. Иллюстрация передаёт примерный оттенок.",
         )
 
+        spec = bodypaint.vehicle_spec(self.settings, key, demo)
+        fields = []
+        if demo or key:
+            self.info(win, "Модель • объём (л) • мощность (л. с.) • топливо")
+            line = self.strip(win)
+            for attr in ("model", "volume", "power", "fuel"):
+                v = tk.StringVar(win, value=spec.get(attr, ""))
+                fields.append(v)
+                widget = (
+                    ttk.Combobox(
+                        line,
+                        textvariable=v,
+                        values=["", "Бензин", "Дизель", "Другое"],
+                        width=12,
+                        state="readonly",
+                    )
+                    if attr == "fuel"
+                    else ttk.Entry(line, textvariable=v, width=12)
+                )
+                widget.pack(side="left", padx=3)
+
         def apply():
+            if fields and (
+                (demo and self.state == "Демо") or (key and key == self.car_key())
+            ):
+                try:
+                    bodypaint.save_spec(
+                        self.settings, key, demo, *[v.get() for v in fields]
+                    )
+                except ValueError as exc:
+                    messagebox.showerror("Профиль", str(exc), parent=self.root)
+                    return
             if demo and self.state == "Демо":
                 self.settings["demo_paint"] = color.get()
             elif key and key == self.car_key():
@@ -274,7 +356,10 @@ class Features:
                     saved[key] = color.get()
             self.update_car()
             self.settings.update(
-                theme=theme.get(), large=large.get(), private=private.get()
+                theme=theme.get(),
+                large=large.get(),
+                private=private.get(),
+                snow=snow.get(),
             )
             self.garage.save()
             for page in ("garage", "pdf", "details"):
@@ -288,7 +373,12 @@ class Features:
             self.root.minsize(1120, 760) if large.get() else self.root.minsize(900, 660)
             self.paint()
             win.destroy()
-            self.show_page("body")
+            if legacy.get() != self.settings.get("legacy"):
+                self.set_style(legacy.get())
+            elif legacy.get():
+                self.show_page("body")
+            else:
+                self.overview()
 
         self.apply_settings = self.action(self.strip(win), "Применить", apply)
 
@@ -567,6 +657,7 @@ class Features:
         if self.controls:
             return
         self.reset("Демо", "Учебный сценарий • " + name)
+        self.demo_started = time.monotonic()
         self.scenario = name
         self.report_time = time.strftime("%d.%m.%Y %H:%M")
         self.diag_report = tm.demo_rows(name)

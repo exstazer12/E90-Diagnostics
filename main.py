@@ -34,7 +34,10 @@ def asset_path(name):
     return os.path.join(base, name)
 
 
-class App(Features, LightPanel):
+from winter import Winter
+
+
+class App(Winter, Features, LightPanel):
     def __init__(self, root):
         self.root = root
         self.init_features()
@@ -56,7 +59,7 @@ class App(Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.7.2")
+        root.title("E90 Diagnostics  /  v0.8.0")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -98,12 +101,12 @@ class App(Features, LightPanel):
         side.pack_propagate(False)
         brand = tk.Frame(side, bg=PANEL)
         brand.pack(fill="x", padx=20, pady=(19, 20))
-        tk.Label(
+        self.brand = tk.Label(
             brand, text="E90", fg="#ff394b", bg=PANEL, font=("Arial", 26, "bold italic")
-        ).pack(side="left")
-        self.label(brand, "  DIAGNOSTICS", 9, WHITE, True).pack(
-            side="left", pady=(9, 0)
         )
+        self.brand.pack(side="left")
+        self.wordmark = self.label(brand, "  DIAGNOSTICS", 9, WHITE, True)
+        self.wordmark.pack(side="left", pady=(9, 0))
         self.label(side, "РАБОЧАЯ  ОБЛАСТЬ", 9, MUTED, True).pack(
             anchor="w", padx=22, pady=(0, 8)
         )
@@ -213,14 +216,40 @@ class App(Features, LightPanel):
         self.identity = self.label(self.body, "", 12, MUTED, bg=BG)
         self.identity.pack(anchor="w", padx=14, pady=(0, 10))
         with Image.open(asset_path("assets/e90-top.png")) as car:
-            self.plan = car.convert("RGBA")
+            self.plans = [car.convert("RGBA")]
+        with Image.open(asset_path("assets/studio-top.png")) as car:
+            self.plans.append(car.convert("RGBA"))
+        with Image.open(asset_path("assets/winter.png")) as im:
+            self.silver = im.convert("RGB")
+            with Image.open(asset_path("assets/crimson.png")) as photo:
+                self.crimson = photo.convert("RGB")
+            self.landscape = self.silver.copy()
+            veil = Image.new("RGBA", im.size, (243, 248, 255, 255))
+            mask = Image.new("L", (im.width, 1))
+            mask.putdata(
+                [int(228 * max(0, 1 - x / (im.width * 0.54))) for x in range(im.width)]
+            )
+            self.veil, self.veilmask = veil, mask.resize(im.size)
+        self.plan = self.plans[0]
         self.build_diagnostics_page()
         self.show_page("body")
+        self.layout()
+        if not self.settings.get("legacy"):
+            self.overview()
         self.refresh()
         self.root.after(150, self.poll)
         if self.settings["large"]:
             self.root.minsize(1120, 760)
         self.paint()
+
+        if (
+            sys.platform == "darwin"
+            and "--self-test" not in sys.argv
+            and "--studio" not in sys.argv
+        ):
+            from native_winter import NativeWinter
+
+            self.native = NativeWinter(self, asset_path("assets"))
 
     def car_key(self):
         return (
@@ -247,10 +276,18 @@ class App(Features, LightPanel):
                 else None
             )
             label = "Демо • " + name if name else "BMW  /  E90"
+        if getattr(self, "paint_name", False) != name:
+            self.paint_name = name
+            self.landscape = bodypaint.render_scene(
+                self.silver, self.crimson, name
+            ).copy()
+            self.landscape.paste(self.veil, (0, 0), self.veilmask)
+            if hasattr(self, "winter"):
+                self.winter.size = None
         self.car.config(image=self.cars.get(name, self.cars[None]))
         self.paint_label.config(text=label)
 
-    def overview(self):
+    def classic_overview(self):
         win = self.window("overview", "Обзор", "")
         for source in (
             self.car,
@@ -406,7 +443,7 @@ class App(Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.7.2\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.8.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 
@@ -453,7 +490,11 @@ class App(Features, LightPanel):
             bg = colors[3 if b.action_accent else 2]
             fg = colors[4]
             if b.action_accent:
-                fg = "#ffffff" if self.settings["theme"] == "Светлая" else "#101216"
+                fg = (
+                    "#ffffff"
+                    if self.settings["theme"] in ("Светлая", "Зимняя")
+                    else "#101216"
+                )
             if phase and b.cget("state") != "disabled":
                 bg = pressed if phase == "press" else hover
                 fg = "#ffffff"
@@ -985,7 +1026,30 @@ if __name__ == "__main__":
         app.open_lights()
         for lamp in ("AL_LINKS", "AL_RECHTS", "BEGRL_LINKS", "BEGRL_RECHTS"):
             app.toggle_lamp(lamp)
-    if "--self-test" in sys.argv:
+    if "--self-test" in sys.argv and "--web-test" in sys.argv:
+        from native_winter import NativeWinter
+
+        app.native = NativeWinter(app, asset_path("assets"))
+        app.demo()
+
+        def verify_web():
+            if getattr(app.native, "view", None) == 0:
+                app.native.web.evaluateJavaScript_completionHandler_(
+                    "go(4);send('lamp','AL_LINKS')", None
+                )
+            elif getattr(app.native, "view", None) == 4 and getattr(
+                app, "manual", None
+            ) == {"AL_LINKS"}:
+                root.quit()
+                return
+            root.after(200, verify_web)
+
+        root.after(200, verify_web)
+        root.after(15000, root.quit)
+        root.mainloop()
+        assert getattr(app, "manual", None) == {"AL_LINKS"} and app.controls is None
+        root.destroy()
+    elif "--self-test" in sys.argv:
         import importlib.util
 
         try:
@@ -1001,6 +1065,16 @@ if __name__ == "__main__":
 
             with TemporaryDirectory() as test_dir:
                 app.garage.path = Path(test_dir) / "garage.json"
+                assert app.current_page == "overview" and not app.winter.readings()
+                for old in (True, False):
+                    app.preferences()
+                    root.update()
+                    app.old_switch.invoke()
+                    app.apply_settings.event_generate("<ButtonRelease-1>", x=2, y=2)
+                    root.update()
+                    assert Garage(app.garage.path).data["legacy"] == old
+                    assert app.plan is app.plans[int(not old)]
+                    assert app.controls is None
                 app.preferences()
                 root.update_idletasks()
                 for name, palette in PALETTES.items():

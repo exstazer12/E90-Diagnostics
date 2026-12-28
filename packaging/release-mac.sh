@@ -22,11 +22,12 @@ python -m unittest -v
 python main.py --self-test
 pyinstaller --noconfirm --clean --windowed --name 'E90 Diagnostics' \
   --osx-bundle-identifier com.e90diagnostics.desktop --icon assets/e90-diagnostics.icns \
-  --add-data 'assets/car.png:assets' --add-data 'assets/e90-paints.png:assets' --add-data 'assets/e90-top.png:assets' --add-data 'assets/e90-diagnostics.png:assets' main.py
+  --add-data 'assets/car.png:assets' --add-data 'assets/e90-paints.png:assets' --add-data 'assets/e90-top.png:assets' --add-data 'assets/studio-top.png:assets' --add-data 'assets/winter.png:assets' --add-data 'assets/crimson.png:assets' --add-data 'assets/winter.html:assets' --add-data 'assets/e90-diagnostics.png:assets' main.py
 dmg="E90Diagnostics-$version-macOS-arm64.dmg"
 dmgbuild -s packaging/dmg.py 'E90 Diagnostics' "$work/assets/$dmg"
 hdiutil attach "$work/assets/$dmg" -readonly -nobrowse -mountpoint "$work/mount"
 "$work/mount/E90 Diagnostics.app/Contents/MacOS/E90 Diagnostics" --self-test
+"$work/mount/E90 Diagnostics.app/Contents/MacOS/E90 Diagnostics" --self-test --web-test
 hdiutil detach "$work/mount"
 mkdir -p "$root/dist"
 cp "$work/assets/$dmg" "$root/dist/$dmg"

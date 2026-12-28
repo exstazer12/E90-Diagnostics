@@ -24,3 +24,49 @@ class PaintTest(unittest.TestCase):
                 [dict(FAHRZEUGAUFTRAG="%0A35", SPEICHER_STATUS="UNBELEGT")]
             )
         )
+
+    def test_per_vin_engine_profiles(self):
+        from garage import Garage
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+
+        with TemporaryDirectory() as d:
+            g = Garage(Path(d) / "garage.json")
+            a, b = map(paint.key, ("WBA12345678901234", "WBA22345678901234"))
+            paint.save_spec(g.data, a, False, "BMW 325i", "2.5", "218", "Бензин")
+            paint.save_spec(g.data, b, False, "320d", "2,0", "177", "Дизель")
+            paint.save_spec(g.data, "", True, "330i", "3", "", "Бензин")
+            g.save()
+            saved = Garage(g.path).data
+            self.assertEqual(
+                paint.spec_labels(paint.vehicle_spec(saved, a)),
+                ("BMW 325i", "2,5 л · 218 л. с. · Бензин"),
+            )
+            self.assertEqual(paint.vehicle_spec(saved, b)["fuel"], "Дизель")
+            self.assertEqual(paint.vehicle_spec(saved, ""), {})
+            self.assertEqual(paint.vehicle_spec(saved, "", True)["model"], "330i")
+            self.assertNotIn("WBA", g.path.read_text())
+
+    def test_no_vehicle_assumptions(self):
+        settings = {}
+        paint.save_spec(settings, "", False, "325i", "2,5", "", "Бензин")
+        self.assertEqual(settings, {})
+        with self.assertRaises(ValueError):
+            paint.save_spec(settings, "x", False, "320d", "2,0", "-1", "Дизель")
+        self.assertEqual(paint.spec_labels({}), ("BMW E90", ""))
+
+    def test_palette(self):
+        from PIL import Image
+
+        silver = Image.new("RGB", (10, 10), (160, 177, 200))
+        red = Image.new("RGB", (10, 10), (115, 15, 32))
+        self.assertEqual(
+            len(
+                {
+                    paint.render_scene(silver, red, name).getpixel((7, 6))
+                    for name in paint.NAMES
+                }
+            ),
+            9,
+        )
+        self.assertIs(paint.render_scene(silver, red, None), silver)

@@ -28,7 +28,7 @@ jobs:
         run: |
           $runtime = Join-Path $env:pythonLocation "vcruntime140.dll"
           if (!(Test-Path $runtime)) { throw "Missing x86 Visual C++ runtime" }
-          pyinstaller --add-binary "$runtime;." --hidden-import serial.tools.list_ports_windows --hidden-import pydiabas.ecu.base --hidden-import pydiabas.ediabas.api32 --noconfirm --clean --windowed --onefile --name E90Diagnostics --distpath dist/windows --workpath build/windows --icon assets/e90-diagnostics.ico --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/e90-diagnostics.png;assets" main.py
+          pyinstaller --add-binary "$runtime;." --hidden-import serial.tools.list_ports_windows --hidden-import pydiabas.ecu.base --hidden-import pydiabas.ediabas.api32 --noconfirm --clean --windowed --onefile --name E90Diagnostics --distpath dist/windows --workpath build/windows --icon assets/e90-diagnostics.ico --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/studio-top.png:assets" --add-data "assets/winter.png:assets" --add-data "assets/crimson.png:assets" --add-data "assets/e90-diagnostics.png;assets" main.py
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build Windows installer
@@ -37,7 +37,7 @@ jobs:
       - name: Install and launch the packaged Windows app
         run: |
           $dest = Join-Path $env:RUNNER_TEMP "E90Smoke"
-          $setup = Start-Process ./dist/windows-installer/E90Diagnostics-Setup-0.7.2.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
+          $setup = Start-Process ./dist/windows-installer/E90Diagnostics-Setup-0.8.0.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
           if ($setup.ExitCode) { throw "Setup failed" }
           $exe = Join-Path $dest "E90Diagnostics.exe"
           $entries = pyi-archive_viewer -l -r $exe | Out-String
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-installer
-          path: dist/windows-installer/E90Diagnostics-Setup-0.7.2.exe
+          path: dist/windows-installer/E90Diagnostics-Setup-0.8.0.exe
           if-no-files-found: error
 
   linux:
@@ -63,7 +63,7 @@ jobs:
       - name: Install build tools
         run: python -m pip install -r requirements-build.txt
       - name: Build Linux application
-        run: pyinstaller --noconfirm --clean --onefile --name E90Diagnostics --icon assets/e90-diagnostics.png --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/e90-diagnostics.png:assets" main.py
+        run: pyinstaller --noconfirm --clean --onefile --name E90Diagnostics --icon assets/e90-diagnostics.png --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/studio-top.png:assets" --add-data "assets/winter.png:assets" --add-data "assets/crimson.png:assets" --add-data "assets/e90-diagnostics.png:assets" main.py
       - name: Build Debian package and portable archive
         shell: bash
         run: |
@@ -72,7 +72,7 @@ jobs:
           install -m 644 assets/icon-256.png dist/linux-root/usr/share/icons/hicolor/256x256/apps/e90-diagnostics.png
           cat > dist/linux-root/DEBIAN/control <<'EOF'
           Package: e90-diagnostics
-          Version: 0.7.2
+          Version: 0.8.0
           Section: utils
           Priority: optional
           Architecture: amd64
@@ -91,11 +91,11 @@ jobs:
           Terminal=false
           Categories=Utility;System;
           EOF
-          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.7.2-amd64.deb
+          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.8.0-amd64.deb
           mkdir -p dist/linux-portable/E90Diagnostics
           install -m 755 dist/E90Diagnostics dist/linux-portable/E90Diagnostics/E90Diagnostics
           cp README.md dist/linux-portable/E90Diagnostics/README.md
-          tar -czf dist/E90Diagnostics-0.7.2-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
+          tar -czf dist/E90Diagnostics-0.8.0-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
       - name: Install DEB and launch both Linux packages
         run: |
           sudo apt-get update
@@ -107,6 +107,6 @@ jobs:
         with:
           name: linux-installers
           path: |
-            dist/E90Diagnostics-0.7.2-amd64.deb
-            dist/E90Diagnostics-0.7.2-Linux-x64.tar.gz
+            dist/E90Diagnostics-0.8.0-amd64.deb
+            dist/E90Diagnostics-0.8.0-Linux-x64.tar.gz
           if-no-files-found: error

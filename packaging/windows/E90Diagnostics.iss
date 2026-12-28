@@ -1,5 +1,5 @@
 #define AppName "E90 Diagnostics"
-#define AppVersion "0.7.2"
+#define AppVersion "0.8.0"
 #define AppExeName "E90Diagnostics.exe"
 
 [Setup]
@@ -18,16 +18,16 @@ WizardImageFile=..\..\assets\installer-car.bmp
 WizardSmallImageFile=..\..\assets\installer-small.bmp
 SetupIconFile=..\..\assets\e90-diagnostics.ico
 OutputDir=..\..\dist\windows-installer
-OutputBaseFilename=E90Diagnostics-Setup-0.7.2
+OutputBaseFilename=E90Diagnostics-Setup-0.8.0
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.7.2.0
+VersionInfoVersion=0.8.0.0
 VersionInfoCompany=E90 Diagnostics
 VersionInfoDescription=Installer for E90 Diagnostics
 VersionInfoProductName=E90 Diagnostics
-VersionInfoProductVersion=0.7.2
+VersionInfoProductVersion=0.8.0
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
