@@ -1,5 +1,6 @@
 """FRM identification and read-only snapshots. Preview has no vehicle transport."""
 
+from paint import order_code
 import re
 import time
 from dataclasses import dataclass
@@ -40,7 +41,7 @@ EFFECTS = (
     "Правый поворот",
     "Проводи меня",
 )
-READS = {"IDENT", "STATUS_ECU_VARIANTE", "STATUS_LAMPEN_DIGITAL"}
+READS = {"C_FA_LESEN", "IDENT", "STATUS_ECU_VARIANTE", "STATUS_LAMPEN_DIGITAL"}
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,7 @@ class Snapshot:
     outputs: dict
     stamp: str
     note: str
+    paint_code: str = ""
 
 
 def classify(profile, part, variant):
@@ -127,6 +129,12 @@ def probe(session):
         states = decode(read("STATUS_LAMPEN_DIGITAL")[1])
     except Exception:
         states = {}
+    try:
+        code = (
+            order_code(read("C_FA_LESEN")[1]) if profile in ("FRM_70", "FRM_87") else ""
+        )
+    except Exception:
+        code = ""
     return Snapshot(
         generation,
         profile if profile in ("FRM_87", "FRM_70") else "",
@@ -136,6 +144,7 @@ def probe(session):
         "Состояние выходов на момент чтения. Исправность ламп не проверяется."
         if states
         else "Блок не вернул состояние выходов.",
+        code,
     )
 
 

@@ -35,6 +35,10 @@ class TestLights(unittest.TestCase):
         def read(_, job):
             result = Mock(jobstatus="OKAY")
             row = {
+                "C_FA_LESEN": {
+                    "SPEICHER_STATUS": "BELEGT",
+                    "FAHRZEUGAUFTRAG": "E90_#0305&ALB4%0A35*VC31$1CA",
+                },
                 "IDENT": {"ID_BMW_NR": "9166709"},
                 "STATUS_ECU_VARIANTE": {"STAT_VARIANTEN_BEZEICHNUNG": "FRM II"},
                 "STATUS_LAMPEN_DIGITAL": {"STAT_AUSGANG_AL_LINKS_EIN": 1},
@@ -48,10 +52,11 @@ class TestLights(unittest.TestCase):
         ):
             snap = lights.probe(None)
         self.assertEqual(snap.generation, "FRM2")
+        self.assertEqual(snap.paint_code, "A35")
         self.assertTrue(snap.outputs["AL_LINKS"])
         self.assertEqual(
             [x.args[1] for x in ecu.job.call_args_list],
-            ["IDENT", "STATUS_ECU_VARIANTE", "STATUS_LAMPEN_DIGITAL"],
+            ["IDENT", "STATUS_ECU_VARIANTE", "STATUS_LAMPEN_DIGITAL", "C_FA_LESEN"],
         )
 
     def test_preview(self):

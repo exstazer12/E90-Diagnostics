@@ -1,7 +1,7 @@
 """A read-only snapshot and a separate on-screen light simulator."""
 
 import tkinter as tk
-from tkinter import ttk
+
 
 import lighting as lights
 
@@ -9,21 +9,24 @@ import lighting as lights
 class LightPanel:
     def open_lights(self):
         if self.opened("lights"):
-            self.windows["lights"].lift()
+            self.show_page("lights")
             return
         win = self.window("lights", "Свет  /  BMW E90", "840x620")
-        win.minsize(790, 600)
+
         self.light_info = self.info(win, "")
         bar = self.strip(win)
         self.read_lights = self.action(bar, "Обновить состояние", self.request_lights)
-        self.effect = ttk.Combobox(
-            bar, state="readonly", values=lights.EFFECTS, width=19
-        )
-        self.effect.current(0)
-        self.effect.pack(side="left", padx=8)
-        self.effect.bind("<<ComboboxSelected>>", lambda _: self.stop_preview())
-        self.action(bar, "Предпросмотр", self.run_preview)
         self.action(bar, "Стоп", self.stop_preview)
+        self.effect = tk.StringVar(win, value=lights.EFFECTS[0])
+        self.manual = None
+        tiles = self.strip(win)
+
+        def select(name):
+            self.effect.set(name)
+            self.run_preview()
+
+        for name in lights.EFFECTS:
+            self.action(tiles, name, lambda n=name: select(n))
         self.diagram = tk.Canvas(win, bg="#11141b", height=365, highlightthickness=0)
         self.diagram.pack(fill="both", expand=True, padx=16, pady=8)
         self.diagram.bind("<Configure>", lambda _: self.render_lights())
@@ -53,7 +56,15 @@ class LightPanel:
         self.controls.put("lights")
         self.render_lights()
 
+    def toggle_lamp(self, name):
+        selected = set(self.manual or ())
+        self.stop_preview()
+        selected.symmetric_difference_update([name])
+        self.manual = selected
+        self.render_lights()
+
     def stop_preview(self):
+        self.manual = None
         if getattr(self, "effect_timer", None) is not None:
             self.root.after_cancel(self.effect_timer)
         self.effect_timer = None
@@ -108,21 +119,26 @@ class LightPanel:
                 )
             )
         self.light_info.config(text=header)
-        mode = self.effect_step is not None
+        mode = self.effect_step is not None or self.manual is not None
         values = snap.outputs if snap and active else {}
         if mode:
-            on = lights.preview(self.effect.get(), self.effect_step)
+            on = (
+                self.manual
+                if self.manual is not None
+                else lights.preview(self.effect.get(), self.effect_step)
+            )
             values = {
                 p.format(side): p.format(side) in on
                 for p in lights.OUTPUTS
                 for side in lights.SIDES
             }
         self.light_caption.config(
-            text="ДЕМО   •   " + self.effect.get()
+            text="ДЕМО   •   "
+            + ("Ручной выбор" if self.manual is not None else self.effect.get())
             if mode
             else snap.note
             if snap and active
-            else "Выбери эффект и нажми «Предпросмотр». Прочерк означает отсутствие данных."
+            else "Нажми на лампу или выбери эффект. Прочерк означает отсутствие данных."
         )
         c = self.diagram
         c.delete("all")
@@ -131,7 +147,7 @@ class LightPanel:
             return
 
         def text(x, y, label, color="#e7eaf0", size=11, anchor="center"):
-            c.create_text(
+            return c.create_text(
                 x, y, text=label, fill=color, font=("Arial", size), anchor=anchor
             )
 
@@ -205,7 +221,7 @@ class LightPanel:
                     if state
                     else "#485468"
                 )
-                text(
+                cell = text(
                     w * xx,
                     line + 13,
                     "—" if state is None else "Вкл" if state else "Выкл",
@@ -218,4 +234,11 @@ class LightPanel:
                     c.create_oval(
                         a - 12, b - 12, a + 12, b + 12, outline=color, width=1
                     )
-                c.create_oval(a - 8, b - 6, a + 8, b + 6, fill=color, outline="")
+                lamp = c.create_oval(a - 8, b - 6, a + 8, b + 6, fill=color, outline="")
+
+                for obj in (cell, lamp):
+                    c.tag_bind(
+                        obj,
+                        "<Button-1>",
+                        lambda _, name=pattern.format(side): self.toggle_lamp(name),
+                    )

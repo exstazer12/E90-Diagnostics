@@ -1,3 +1,5 @@
+import paint as bodypaint
+from PIL import Image, ImageTk
 import os
 import queue
 import re
@@ -54,7 +56,7 @@ class App(Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.6.0")
+        root.title("E90 Diagnostics  /  v0.7.0")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -84,7 +86,7 @@ class App(Features, LightPanel):
             ("Справочник", self.guide),
             ("Свет", self.open_lights),
             ("Мой гараж", self.garage_page),
-            ("Внешний вид", self.preferences),
+            ("Настройки", self.preferences),
         ]:
             tools.add_command(label=title, command=fn)
         menubar.add_cascade(label="Инструменты", menu=tools)
@@ -95,53 +97,64 @@ class App(Features, LightPanel):
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         self.label(side, "E90", 32, RED, True).pack(anchor="w", padx=18, pady=(20, 0))
-        self.label(side, "DIAGNOSTICS  /  0.6.0", 11, MUTED).pack(
+        self.label(side, "DIAGNOSTICS  /  0.7.0", 11, MUTED).pack(
             anchor="w", padx=18, pady=(0, 16)
         )
-        self.link_button = self.themed_button(
-            side, "Подключить", self.connection, base=RED, fg=WHITE
-        )
-        self.demo_button = self.themed_button(side, "Демо", self.demo)
-        self.usb_button = self.themed_button(side, "Проверить кабель", self.scan)
-        for button in (self.link_button, self.demo_button, self.usb_button):
-            button.pack(fill="x", padx=14, pady=4)
-        self.update_info = None
-        self.updating = False
-        self.checking = False
-        self.update_button = self.themed_button(side, "Обновления", self.update_action)
-        self.update_button.pack(fill="x", padx=14, pady=4)
-        self.update_label = self.label(side, "", 10, MUTED)
-        self.update_label.config(wraplength=185, justify="left")
-        self.update_label.pack(padx=14, pady=2)
-        if "--self-test" not in sys.argv:
-            root.after(500, self.check_updates)
-        self.themed_button(side, "Журнал связи", self.show_journal).pack(
-            fill="x", padx=14, pady=4
-        )
-        for title, fn in [
-            ("Свет", self.open_lights),
-            ("Мой гараж", self.garage_page),
-            ("Внешний вид", self.preferences),
-        ]:
-            self.themed_button(side, title, fn).pack(fill="x", padx=14, pady=4)
-        self.next_scan = 0
-        self.photo = tk.PhotoImage(file=asset_path("assets/car.png"))
-        tk.Label(side, image=self.photo, bg=PANEL, borderwidth=0).pack(
-            side="bottom", fill="x"
-        )
         main = tk.Frame(root, bg=BG)
-        main.pack(fill="both", expand=True, padx=22, pady=18)
+        main.pack(fill="both", expand=True, padx=16, pady=12)
         top = tk.Frame(main, bg=BG)
         top.pack(fill="x")
-        self.label(top, "Диагностика", 21, WHITE, True, BG).pack(
-            side="left", padx=(0, 12)
-        )
-        for title, fn in [
-            ("Блоки", self.map_window),
-            ("Приборы", self.dashboard),
-            ("Справочник", self.guide),
+        self.link_button = self.action(top, "Подключить", self.connection)
+        self.link_button.action_accent = True
+        self.demo_button = self.action(top, "Демо", self.demo)
+        self.usb_button = self.action(top, "Проверить кабель", self.scan)
+        self.action(top, "Журнал связи", self.show_journal)
+        self.update_info = None
+        self.updating = self.checking = False
+        self.update_button = self.action(top, "Обновления", self.update_action)
+        self.update_label = self.label(main, "", 10, MUTED, bg=BG)
+        self.update_label.pack(anchor="w")
+        if "--self-test" not in sys.argv:
+            root.after(500, self.check_updates)
+        self.next_scan = 0
+        self.nav = {}
+        for key, title, fn in [
+            ("overview", "Обзор", self.overview),
+            ("body", "Диагностика", lambda: self.show_page("body")),
+            ("map", "Блоки", self.map_window),
+            ("live", "Приборы", self.dashboard),
+            ("lights", "Свет", self.open_lights),
+            ("guide", "Справочник", self.guide),
+            ("garage", "Мой гараж", self.garage_page),
+            ("preferences", "Настройки", self.preferences),
         ]:
-            self.action(top, title, fn)
+            button = self.themed_button(side, title, fn, anchor="w")
+            self.nav[key] = button
+            button.pack(
+                side="bottom" if key == "preferences" else "top",
+                fill="x",
+                padx=14,
+                pady=3,
+            )
+        self.paint_label = self.label(side, "", 11, MUTED)
+        self.paint_label.pack(side="bottom", pady=4)
+        self.car = tk.Label(side, bg=PANEL, cursor="hand2", borderwidth=0)
+        self.car.pack(side="bottom")
+        self.car.bind("<Button-1>", lambda _: self.preferences())
+        with Image.open(asset_path("assets/e90-paints.png")) as atlas:
+            n = atlas.width // 3
+            self.cars = {}
+            for i, name in enumerate(bodypaint.NAMES):
+                x, y = i % 3 * n, i // 3 * n
+                self.cars[name] = ImageTk.PhotoImage(
+                    atlas.crop((x, y + n // 5, x + n, y + 5 * n // 6)).resize(
+                        (210, 133), Image.Resampling.LANCZOS
+                    )
+                )
+        with Image.open(asset_path("assets/car.png")) as original:
+            from PIL import ImageOps
+
+            self.cars[None] = ImageTk.PhotoImage(ImageOps.fit(original, (210, 133)))
         self.pdf_button = self.action(top, "PDF", self.report_dialog)
         self.status = self.label(main, "", 16, WHITE, True, BG)
         self.status.pack(anchor="w", pady=(10, 4))
@@ -150,14 +163,70 @@ class App(Features, LightPanel):
         self.identity = self.label(main, "", 11, WHITE, bg=BG)
         self.identity.config(wraplength=590, justify="left")
         self.identity.pack(anchor="w", pady=(0, 10))
-        self.body = tk.Frame(main, bg=BG)
+        self.workspace = tk.Frame(main, bg=BG)
+        self.workspace.pack(fill="both", expand=True)
+        self.body = tk.Frame(self.workspace, bg=BG)
+        self.windows["body"] = self.body
         self.body.pack(fill="both", expand=True)
         self.build_diagnostics_page()
+        self.show_page("body")
         self.refresh()
         self.root.after(150, self.poll)
         if self.settings["large"]:
             self.root.minsize(1120, 760)
         self.paint()
+
+    def car_key(self):
+        return (
+            bodypaint.key(self.vehicle[0])
+            if self.state == "Подключено" and self.vehicle
+            else ""
+        )
+
+    def update_car(self):
+        code = ""
+        if self.state == "Подключено":
+            code = getattr(self.light_snapshot, "paint_code", "")
+            name = bodypaint.resolve(
+                self.settings, self.vehicle[0] if self.vehicle else "", code
+            )
+            manual = self.car_key() in self.settings.get("paint_by_vin", {})
+            label = (name or "Цвет неизвестен") + (
+                " • вручную" if manual else " • " + code if code else ""
+            )
+        else:
+            name = (
+                self.settings.get("demo_paint", "Красный")
+                if self.state == "Демо"
+                else None
+            )
+            label = "Демо • " + name if name else "BMW  /  E90"
+        self.car.config(image=self.cars.get(name, self.cars[None]))
+        self.paint_label.config(text=label)
+
+    def overview(self):
+        win = self.window("overview", "Обзор", "")
+        for source in (
+            self.car,
+            self.paint_label,
+            self.status,
+            self.usb,
+            self.identity,
+        ):
+            copy = self.label(win, "", 14, WHITE, bg=BG)
+            copy.pack(pady=5)
+            copy.config(wraplength=740)
+            copy.source = source
+
+        def sync():
+            for child in win.winfo_children():
+                if hasattr(child, "source"):
+                    child.config(
+                        image=child.source.cget("image"), text=child.source.cget("text")
+                    )
+            win.after(500, sync)
+
+        sync()
 
     def record(self, text):
         self.journal.append(time.strftime("%H:%M:%S") + "   " + text)
@@ -291,7 +360,7 @@ class App(Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.6.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.7.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 
@@ -402,6 +471,7 @@ class App(Features, LightPanel):
         self.refresh()
 
     def refresh(self):
+        self.update_car()
         if self.state != "Подключено":
             self.identity.config(text="VIN  —     •     Серийный номер ЭБУ  —")
         if self.last_state != self.state:
@@ -529,6 +599,7 @@ class App(Features, LightPanel):
                 continue
             elif kind == "lights":
                 self.light_snapshot = data
+                self.update_car()
                 self.light_pending = False
                 self.render_lights()
             elif self.features_event(kind, data):
@@ -544,6 +615,7 @@ class App(Features, LightPanel):
                 )
                 if data:
                     self.vehicle = data
+                    self.update_car()
                     self.display_identity()
                     self.request_lights()
             elif kind in ("report", "read_error"):
@@ -867,6 +939,18 @@ if __name__ == "__main__":
             if sys.platform == "win32":
                 assert sys.maxsize < 2**32 and importlib.util.find_spec("pydiabas")
             assert app.controls is None
+            assert len(app.cars) == 10
+            app.overview()
+            app.show_page("body")
+            app.state = "Подключено"
+            app.vehicle = ("WBA12345678901234", "", "")
+            from types import SimpleNamespace
+
+            app.light_snapshot = SimpleNamespace(paint_code="A35")
+            app.update_car()
+            assert app.car.cget("image") == str(app.cars["Синий"])
+            app.reset("Не подключено", "")
+            assert app.car.cget("image") == str(app.cars[None])
             app.show_journal()
             assert "Не подключено" in app.journal_text()
             app.journal_window.destroy()
@@ -876,6 +960,8 @@ if __name__ == "__main__":
             app.details()
             app.guide()
             app.open_lights()
+            app.toggle_lamp("AL_LINKS")
+            assert app.manual == {"AL_LINKS"} and app.controls is None
             app.run_preview()
             assert app.effect_step == 0 and app.controls is None
             app.stop_preview()

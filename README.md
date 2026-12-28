@@ -1,4 +1,4 @@
-# E90 Diagnostics · 0.6.0
+# E90 Diagnostics · 0.7.0
 
 <img align="right" width="145" src="assets/car.png" alt="BMW E90 в мастерской">
 
@@ -6,13 +6,19 @@
 
 **Хочешь подключить машину?** Нужна Windows с драйвером кабеля и настроенным EDIABAS. На автомобиле версия пока не проверялась. Стирание отключено. Реальные данные доступны при поддержке профилем ЭБУ.
 
-[Все загрузки](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.6.0) · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение)
+[Все загрузки](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.7.0) · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение)
 
 Python и библиотеки интерфейса уже внутри. Выбери **один** способ установки. Сборки Windows и macOS без сертификата издателя. При предупреждении SmartScreen или Gatekeeper проверь источник файла. Не отключай системную защиту.
 
+## Цвет автомобиля
+
+Нажми **Демо → Настройки → Цвет E90 → Применить**. Для учебной машины доступны девять цветов. Настройки также открываются нажатием на картинку слева.
+
+В Windows после ручного подключения режим «Авто» ищет код краски в комплектации FRM через C_FA_LESEN. Картинка передаёт примерный оттенок. Если цвет неизвестен или кузов перекрашен, выбери его вручную. Для сохранения нужен полный VIN. В garage.json записываются хеш VIN и выбранный цвет. Для подбора картинки VIN никуда не отправляется.
+
 ## Свет BMW E90
 
-Нажми «Свет» слева. Для просмотра на экране выбери «Приветствие», «Плавная волна», левый или правый поворот либо «Проводи меня». Нажми «Предпросмотр». Через восемь секунд или по кнопке «Стоп» вернётся последний снимок выходов. Эффекты на автомобиль не отправляются.
+Нажми «Свет» слева. Для просмотра на экране выбери «Приветствие», «Плавная волна», левый или правый поворот либо «Проводи меня». Эффект стартует сразу. Для ручного предпросмотра нажми на лампу. После завершения эффекта или по кнопке «Стоп» вернётся последний снимок выходов. Эффекты на автомобиль не отправляются.
 
 После ручного подключения в Windows приложение запрашивает группу D_KBM. На экране видны поколение блока, доступный номер детали, время чтения и состояние 16 выходов. Нажми «Обновить состояние», чтобы повторить запрос. Прочерк означает отсутствие данных. Состояние выхода не доказывает, что лампа исправна. На автомобиле чтение ещё не проверялось.
 
@@ -22,14 +28,14 @@ Python и библиотеки интерфейса уже внутри. Выб�
 
 ![Предпросмотр света на схеме BMW E90](assets/e90-lights.png)
 
-## Что попробовать в 0.6.0
+## Что попробовать в 0.7.0
 
 1. **Демо** → выбери сценарий → **Блоки** → **Опросить блоки**. Видны результаты по шести группам. В учебном сценарии «Нет связи с ЭБУ» двигатель не отвечает.
 2. **Приборы** → **Начать замер**. Выбери параметры над двумя графиками. **Прогрев** сопоставляет температуру с оборотами. **Стоп** → **Сохранить CSV** → **Воспроизвести**. В файл записываются время от начала замера, обороты, температура, питание ЭБУ и источник. Демо и запись машины подписаны отдельно. Запись хранится в памяти до 86 400 точек. Сохрани её до закрытия программы.
 3. Выбери ошибку → **Карточка**. В Windows после чтения реальных ошибок можно запросить **стоп-кадр**. При отсутствии ответа программа не подставляет текущие значения. **Справочник** работает без интернета, ищет по номеру или русскому тексту и содержит 47 общих кодов. Фирменные коды BMW не приравниваются к OBD-II.
 4. **PDF** → введи заметки → **Сохранить PDF**. Отчёт охватывает прочитанные ошибки двигателя и уже загруженные стоп-кадры. Для реального полного VIN есть отдельный флажок. В демо каждая страница помечена как учебная.
 5. **Мой гараж** → введи название, пробег и выбери фото → **Сохранить профиль**. После чтения машины выбери нужный профиль и **Добавить проверку**. Хранятся до 100 проверок на профиль. Программа сохраняет путь к фото на компьютере, пробег, коды и время в `~/.e90-diagnostics/garage.json`.
-6. **Внешний вид** → красная, янтарная или светлая тема, крупные кнопки, скрытие идентификаторов. Перед публикацией скриншота проверь, нет ли личной информации в заметках и тексте ошибок.
+6. **Настройки** → красная, зелёная, синяя, фиолетовая, янтарная или светлая тема, крупные кнопки, скрытие идентификаторов. Перед публикацией скриншота проверь, нет ли личной информации в заметках и тексте ошибок.
 
 ### Ограничения диагностики
 
@@ -59,11 +65,11 @@ Python и библиотеки интерфейса уже внутри. Выб�
 
 ## Windows
 
-[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-Setup-0.6.0.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
+[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-Setup-0.7.0.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
 
 ```powershell
-$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.6.0.exe'
-Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-Setup-0.6.0.exe' -OutFile $file -ErrorAction Stop
+$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.7.0.exe'
+Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-Setup-0.7.0.exe' -OutFile $file -ErrorAction Stop
 Start-Process -FilePath $file -Wait
 ```
 
@@ -71,13 +77,13 @@ Start-Process -FilePath $file -Wait
 
 ## Mac
 
-[Скачать DMG для Apple Silicon](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-0.6.0-macOS-arm64.dmg). Открой образ и перетащи E90 Diagnostics в Applications. Или нажми **⌘ + пробел**, введи «Терминал» и вставь блок целиком. Команды сохранят программу в личной папке приложений и не заменят существующую копию.
+[Скачать DMG для Apple Silicon](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-0.7.0-macOS-arm64.dmg). Открой образ и перетащи E90 Diagnostics в Applications. Или нажми **⌘ + пробел**, введи «Терминал» и вставь блок целиком. Команды сохранят программу в личной папке приложений и не заменят существующую копию.
 
 ```bash
 (
   set -e
   work=$(mktemp -d)
-  curl -fL 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-0.6.0-macOS-arm64.dmg' -o "$work/E90.dmg"
+  curl -fL 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-0.7.0-macOS-arm64.dmg' -o "$work/E90.dmg"
   hdiutil attach "$work/E90.dmg" -readonly -nobrowse -mountpoint "$work/disk"
   trap 'hdiutil detach "$work/disk"' EXIT
   mkdir -p "$HOME/Applications"
@@ -101,20 +107,20 @@ Start-Process -FilePath $file -Wait
 
 В графической сессии X11 или XWayland открой терминал сочетанием **Ctrl + Alt + T**. Выбери один вариант для x86-64 с glibc 2.35 или новее.
 
-**Ubuntu 22.04+ или Debian 12+** • [Скачать DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-0.6.0-amd64.deb). APT установит системные зависимости. При вводе пароля символы могут не отображаться.
+**Ubuntu 22.04+ или Debian 12+** • [Скачать DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-0.7.0-amd64.deb). APT установит системные зависимости. При вводе пароля символы могут не отображаться.
 
 ```bash
-curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-0.6.0-amd64.deb &&
-sudo apt install ./E90Diagnostics-0.6.0-amd64.deb &&
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-0.7.0-amd64.deb &&
+sudo apt install ./E90Diagnostics-0.7.0-amd64.deb &&
 e90-diagnostics
 ```
 
-**Другие дистрибутивы** • [Скачать архив](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-0.6.0-Linux-x64.tar.gz). Нужны zlib, X11, Xext, Xrender, Xft, Xss, Fontconfig и DejaVu Sans для PDF.
+**Другие дистрибутивы** • [Скачать архив](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-0.7.0-Linux-x64.tar.gz). Нужны zlib, X11, Xext, Xrender, Xft, Xss, Fontconfig и DejaVu Sans для PDF.
 
 ```bash
-mkdir -p "$HOME/E90-0.6.0" && cd "$HOME/E90-0.6.0" &&
-curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.6.0/E90Diagnostics-0.6.0-Linux-x64.tar.gz &&
-tar -xzf E90Diagnostics-0.6.0-Linux-x64.tar.gz &&
+mkdir -p "$HOME/E90-0.7.0" && cd "$HOME/E90-0.7.0" &&
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.7.0/E90Diagnostics-0.7.0-Linux-x64.tar.gz &&
+tar -xzf E90Diagnostics-0.7.0-Linux-x64.tar.gz &&
 ./E90Diagnostics/E90Diagnostics
 ```
 
@@ -147,7 +153,7 @@ Python 3.12 с Tkinter, в Windows x86. Для сборки выполни `pyth
 Windows и Linux проверяются в GitHub Actions. Для проверки Mac локально нужны Python 3.12 с Tkinter и доверенный локальный тег. Скрипт создаёт временное окружение, запускает тесты, собирает образ и проверяет запуск из него. Готовый образ остаётся в `dist`. Фоновый агент не устанавливается.
 
 ```bash
-./packaging/release-mac.sh v0.6.0
+./packaging/release-mac.sh v0.7.0
 ```
 
 Для нового релиза подготовь `releases/vX.Y.Z.md`, отправь тег в GitHub и запусти скрипт с этим тегом и флагом `--publish`. Нужен авторизованный GitHub CLI. Скрипт дождётся успешной проверки Windows и Linux, получит файлы того же коммита и опубликует все четыре пакета. Без флага публикации нет.

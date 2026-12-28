@@ -1,3 +1,4 @@
+import paint as bodypaint
 import csv
 import os
 import re
@@ -16,6 +17,36 @@ from ediabas_client import fault_code
 from garage import Garage
 
 PALETTES = {
+    "Зелёная": (
+        "#0d1514",
+        "#162420",
+        "#243831",
+        "#51df99",
+        "#edfff9",
+        "#98b8aa",
+        "#101d1a",
+        "#245a46",
+    ),
+    "Синяя": (
+        "#0c1320",
+        "#162236",
+        "#253954",
+        "#66baff",
+        "#eff6ff",
+        "#a3bad7",
+        "#111c2c",
+        "#254e87",
+    ),
+    "Фиолетовая": (
+        "#150f20",
+        "#221b31",
+        "#372c48",
+        "#c59afa",
+        "#fcf6ff",
+        "#beadce",
+        "#1b1426",
+        "#543579",
+    ),
     "Красная": (
         "#101216",
         "#1b1e24",
@@ -76,15 +107,26 @@ class Features:
         old = self.windows.get(key)
         if old and old.winfo_exists():
             old.destroy()
-        win = self.windows[key] = tk.Toplevel(self.root)
-        win.title("E90  /  " + title)
-        win.geometry(size)
+        if key in ("details", "pdf"):
+            win = self.windows[key] = tk.Toplevel(self.root)
+            win.title("E90  /  " + title)
+            win.geometry(size)
+        else:
+            win = self.windows[key] = tk.Frame(self.workspace)
+            win.place(x=0, y=0, relwidth=1, relheight=1)
+            self.show_page(key)
         win.config(bg=BG)
         self.label(win, title, 18, WHITE, True, BG).pack(
             anchor="w", padx=16, pady=(14, 8)
         )
         win.after_idle(lambda: self.paint(win))
         return win
+
+    def show_page(self, key):
+        self.windows[key].lift()
+        for name, button in self.nav.items():
+            button.action_accent = name == key
+            self.paint(button)
 
     def opened(self, key):
         return key in self.windows and self.windows[key].winfo_exists()
@@ -147,7 +189,7 @@ class Features:
             w.config(**opts)
 
     def preferences(self):
-        win = self.window("preferences", "Внешний вид", "485x310")
+        win = self.window("preferences", "Настройки", "485x310")
         self.info(win, "Тема приложения")
         theme = tk.StringVar(win, value=self.settings["theme"])
         switch = ttk.Combobox(
@@ -162,7 +204,47 @@ class Features:
         ]:
             ttk.Checkbutton(self.strip(win), text=label, variable=var).pack(anchor="w")
 
+        key = self.car_key()
+        demo = self.state == "Демо"
+        self.info(
+            win,
+            "Цвет E90 • "
+            + (
+                "учебный автомобиль"
+                if demo
+                else "сохранится для текущего VIN"
+                if key
+                else "включи демо или подключи машину с полным VIN"
+            ),
+        )
+        color = tk.StringVar(
+            win,
+            value=self.settings.get("demo_paint", "Красный")
+            if demo
+            else self.settings.get("paint_by_vin", {}).get(key, "Авто"),
+        )
+        options = bodypaint.NAMES if demo else ("Авто", *bodypaint.NAMES)
+        ttk.Combobox(
+            self.strip(win),
+            textvariable=color,
+            values=options,
+            state="readonly" if demo or key else "disabled",
+        ).pack(side="left")
+        self.info(
+            win,
+            "Авто использует код краски из FRM. Иллюстрация передаёт примерный оттенок.",
+        )
+
         def apply():
+            if demo and self.state == "Демо":
+                self.settings["demo_paint"] = color.get()
+            elif key and key == self.car_key():
+                saved = self.settings.setdefault("paint_by_vin", {})
+                if color.get() == "Авто":
+                    saved.pop(key, None)
+                elif color.get() in bodypaint.NAMES:
+                    saved[key] = color.get()
+            self.update_car()
             self.settings.update(
                 theme=theme.get(), large=large.get(), private=private.get()
             )
@@ -178,6 +260,7 @@ class Features:
             self.root.minsize(1120, 760) if large.get() else self.root.minsize(900, 660)
             self.paint()
             win.destroy()
+            self.show_page("body")
 
         self.action(self.strip(win), "Применить", apply)
 
@@ -579,10 +662,10 @@ class Features:
 
     def dashboard(self):
         if self.opened("live"):
-            self.windows["live"].lift()
+            self.show_page("live")
             return
         win = self.window("live", "Параметры двигателя", "900x650")
-        win.protocol("WM_DELETE_WINDOW", lambda: (self.stop_live(), win.destroy()))
+
         self.live_info = self.info(win, "")
         bar = self.strip(win)
         self.start_button = self.action(bar, "Начать замер", self.begin_live)
