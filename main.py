@@ -3,6 +3,7 @@ from tkinter import messagebox
 import time, os, sys, queue, threading, webbrowser
 from urllib.parse import quote_plus
 import ediabas_client as client
+import updater
 from ediabas_client import fault_code
 
 BG='#101216'; PANEL='#1b1e24'; LINE='#30343d'; RED='#ef4355'; WHITE='#f4f5f7'; MUTED='#a4adbb'
@@ -21,7 +22,7 @@ class App:
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title('E90 Diagnostics  /  v0.4.0'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
+        root.title('E90 Diagnostics  /  v0.4.1'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
         try:
             self.icon=tk.PhotoImage(file=asset_path('assets/e90-diagnostics.png'))
             root.iconphoto(True,self.icon)
@@ -40,12 +41,22 @@ class App:
         side.pack(side='left',fill='y')
         side.pack_propagate(False)
         self.label(side,'E90',32,RED,True).pack(anchor='w',padx=18,pady=(20,0))
-        self.label(side,'DIAGNOSTICS  /  0.4.0',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
+        self.label(side,'DIAGNOSTICS  /  0.4.1',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
         self.link_button=self.themed_button(side,'Подключить',self.connection,base=RED,fg=WHITE)
         self.demo_button=self.themed_button(side,'Демо',self.demo)
         self.usb_button=self.themed_button(side,'Проверить кабель',self.scan)
         for button in (self.link_button,self.demo_button,self.usb_button):
             button.pack(fill='x',padx=14,pady=4)
+        self.update_info=None
+        self.updating=False
+        self.checking=False
+        self.update_button=self.themed_button(side,'Обновления',self.update_action)
+        self.update_button.pack(fill='x',padx=14,pady=4)
+        self.update_label=self.label(side,'',10,MUTED)
+        self.update_label.config(wraplength=185,justify='left')
+        self.update_label.pack(padx=14,pady=2)
+        if '--self-test' not in sys.argv:
+            root.after(500,self.check_updates)
         self.next_scan=0
         self.photo=tk.PhotoImage(file=asset_path('assets/car.png'))
         tk.Label(side,image=self.photo,bg=PANEL,borderwidth=0).pack(side='bottom',fill='x')
@@ -62,6 +73,59 @@ class App:
         self.refresh()
         self.root.after(150,self.poll)
 
+    def background_update(self,kind,operation):
+        def worker():
+            try:
+                result=operation()
+            except Exception:
+                self.events.put((kind+'_error',None))
+            else:
+                self.events.put((kind,result))
+        threading.Thread(target=worker,daemon=True).start()
+
+    def check_updates(self):
+        if self.checking or self.updating or self.update_info: return
+        self.checking=True
+        self.update_label.config(text='Проверяю GitHub…')
+        self.background_update('checked',updater.check)
+
+    def update_action(self):
+        if self.controls or self.updating or self.checking: return
+        if not self.update_info:
+            self.check_updates()
+            return
+        self.updating=True
+        self.refresh()
+        self.update_label.config(text='Загрузка и проверка…')
+        info=self.update_info
+        self.background_update('downloaded',lambda:updater.download(info))
+
+    def update_result(self,kind,data):
+        self.checking=self.updating=False
+        if kind=='checked':
+            self.update_info=data
+            self.update_button.config(text='Обновить до '+data[0] if data else 'Обновления')
+            self.update_label.config(text='Доступна новая версия' if data else 'Версия актуальна')
+        elif kind=='checked_error':
+            self.update_label.config(text='Проверка недоступна')
+        elif kind=='downloaded_error':
+            self.update_label.config(text='Ошибка загрузки или проверки файла')
+        elif not self.controls:
+            try:
+                updater.launch(data)
+            except OSError:
+                messagebox.showinfo('Файл сохранён',str(data),parent=self.root)
+            else:
+                self.update_label.config(text='Файл проверен и сохранён в Downloads')
+                if os.name=='nt':
+                    self.close()
+                    return False
+        self.sync_update()
+        return True
+
+    def sync_update(self):
+        self.update_button.config(state='disabled' if self.controls or self.updating else 'normal')
+
     def close(self):
         if self.controls:
             self.controls.put('stop')
@@ -71,7 +135,7 @@ class App:
         return tk.Label(parent,text=text,font=('Arial',size,'bold' if bold else 'normal'),fg=color,bg=bg,anchor='w')
     def about(self):
         from tkinter import messagebox
-        messagebox.showinfo('О программе','E90 Diagnostics v0.4.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
+        messagebox.showinfo('О программе','E90 Diagnostics v0.4.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
     def panel(self,parent): return tk.Frame(parent,bg=PANEL,highlightbackground=LINE,highlightthickness=1)
     def themed_button(self,parent,text,command,anchor='center',padx=14,pady=9,base=LINE,fg=WHITE,hover='#414650',pressed='#252932',font=('Arial',12)):
         b=tk.Label(parent,text=text,anchor=anchor,cursor='hand2',bg=base,fg=fg,font=font,padx=padx,pady=pady,highlightthickness=1,highlightbackground=LINE)
@@ -117,6 +181,7 @@ class App:
         self.refresh()
 
     def refresh(self):
+        self.sync_update()
         active=self.controls is not None
         demo=self.state=='Демо'
         online=self.state=='Подключено'
@@ -125,11 +190,12 @@ class App:
             caption+='  •  ответ ЭБУ в '+time.strftime('%H:%M:%S')
         self.status.config(text='●  '+caption,fg='#70d69a' if online else '#ffc45c' if demo else RED)
         self.link_button.config(text='Завершение…' if active and self.state in ('Нет ответа','Связь потеряна') else 'Отключить' if active else 'Подключить',
-            state='disabled' if os.name!='nt' or demo or self.state in ('Отключение…','Нет ответа','Связь потеряна') and active else 'normal')
+            state='disabled' if self.updating or os.name!='nt' or demo or self.state in ('Отключение…','Нет ответа','Связь потеряна') and active else 'normal')
         self.demo_button.config(text='Выйти из демо' if demo else 'Демо',state='disabled' if active else 'normal')
         self.render_diagnostics_page()
 
     def connection(self):
+        if self.updating: return
         if self.controls:
             self.controls.put('stop')
             self.reset('Отключение…','Закрываю сеанс EDIABAS.')
@@ -155,7 +221,10 @@ class App:
             self.scan()
         while not self.events.empty():
             kind,data=self.events.get_nowait()
-            if kind=='usb':
+            if kind in ('checked','checked_error','downloaded','downloaded_error'):
+                if not self.update_result(kind,data): return
+                if kind.startswith('downloaded'): self.refresh()
+            elif kind=='usb':
                 label,ok=data
                 self.usb.config(text=label,fg={True:'#70d69a',False:RED,None:MUTED}[ok])
                 self.usb_button.config(state='normal')
