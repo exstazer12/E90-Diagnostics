@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ctypes.util import find_library
+from contextlib import contextmanager
 import os
 import re
 import sys
@@ -43,7 +44,8 @@ def _prepare_api_path():
         os.environ["PATH"] = os.pathsep.join(filter(None, (folder, os.environ.get("PATH"))))
 
 
-def read_engine_diagnostics() -> dict:
+@contextmanager
+def engine_session():
     """Connect through the existing EDIABAS configuration and read D_MOTOR."""
     if os.name != "nt":
         raise RuntimeError("Связь K+DCAN через EDIABAS доступна в Windows-сборке.")
@@ -70,41 +72,86 @@ def read_engine_diagnostics() -> dict:
             )
 
         normalized = {str(name).upper(): str(name) for name in jobs}
-        report = {
-            "ecu": ENGINE_GROUP,
-            "jobs": sorted(normalized.values()),
-            "identification": [],
-            "faults": [],
-            "clear_job": normalized.get(CLEAR_FAULTS_JOB),
-            "clear_arguments": [],
-            "clear_all_supported": False,
-            "clear_selected_supported": False,
-            "messages": [],
-        }
-
-        if "IDENT" in normalized:
-            try:
-                report["identification"] = _job_result_rows(ecu.job(session, normalized["IDENT"]))
-            except Exception as exc:
-                report["messages"].append(f"Ошибка IDENT: {exc}")
-        else:
-            report["messages"].append("IDENT недоступна.")
-
-        if READ_FAULTS_JOB not in normalized:
-            raise RuntimeError("В профиле D_MOTOR нет команды FS_LESEN.")
-        rows = _job_result_rows(ecu.job(session, normalized[READ_FAULTS_JOB]))
-        report["faults"] = [
-            row for row in rows if any(k in row for k in
-                ("F_CODE", "F_ORT_NR", "F_ORT_TEXT", "F_ART1_TEXT"))
-        ]
-        if not report["faults"]:
-            counts = [str(row["F_ANZ"]) for row in rows if "F_ANZ" in row]
-            if not counts or any(count != "0" for count in counts):
-                raise RuntimeError("FS_LESEN не подтвердила отсутствие ошибок. Проверьте профиль ЭБУ.")
-        return report
+        yield session, ecu, normalized
 
 
+def identify(link):
+    session, ecu, jobs = link
+    if "IDENT" not in jobs:
+        raise RuntimeError("В профиле нет IDENT. Связь с ЭБУ не подтверждена.")
+    rows = _job_result_rows(ecu.job(session, jobs["IDENT"]))
+    if not any(k not in {"JOB_STATUS", "JOBSTATUS", "JOBNAME"} and v not in (None, "", b"")
+               for row in rows for k, v in row.items()):
+        raise RuntimeError("Нет данных идентификации от ЭБУ.")
+    return rows
+
+
+def read_engine_diagnostics(link=None, identification=None):
+    if link is None:
+        with engine_session() as active:
+            return read_engine_diagnostics(active, identify(active))
+    session, ecu, normalized = link
+    report = {
+        "ecu": ENGINE_GROUP,
+        "jobs": sorted(normalized.values()),
+        "identification": [],
+        "faults": [],
+        "clear_job": normalized.get(CLEAR_FAULTS_JOB),
+        "clear_arguments": [],
+        "clear_all_supported": False,
+        "clear_selected_supported": False,
+        "messages": [],
+    }
+    report["identification"] = identification
+    if READ_FAULTS_JOB not in normalized:
+        raise RuntimeError("В профиле D_MOTOR нет команды FS_LESEN.")
+    rows = _job_result_rows(ecu.job(session, normalized[READ_FAULTS_JOB]))
+    report["faults"] = [
+        row for row in rows if any(k in row for k in
+            ("F_CODE", "F_ORT_NR", "F_ORT_TEXT", "F_ART1_TEXT"))
+    ]
+    if not report["faults"]:
+        counts = [str(row["F_ANZ"]) for row in rows if "F_ANZ" in row]
+        if not counts or any(count != "0" for count in counts):
+            raise RuntimeError("FS_LESEN не подтвердила отсутствие ошибок. Проверьте профиль ЭБУ.")
+    return report
 def clear_engine_faults(code: int | None = None) -> dict:
     # PyDIABAS returns [] even when _ARGUMENTS failed. Neither an empty
     # list nor a parameter name establishes the scope of FS_LOESCHEN.
     raise RuntimeError("Для этого профиля нет проверенной команды стирания.")
+
+
+def cable_status():
+    from serial.tools.list_ports import comports
+    from configparser import ConfigParser
+    from pathlib import Path
+    ports = [p for p in comports() if p.vid is not None or 'FTDIBUS' in p.hwid.upper()]
+    if os.name != 'nt':
+        devices = ', '.join(p.device for p in ports)
+        return ('USB • ' + devices + ' • тип кабеля не подтверждён', None) if devices else ('USB • последовательный адаптер не найден', False)
+    configured = ''
+    for path in (Path(r'C:\EDIABAS\BIN\OBD.INI'), Path(os.environ.get('WINDIR', r'C:\Windows')) / 'OBD.INI'):
+        config = ConfigParser(interpolation=None, strict=False)
+        if config.read(path, encoding='latin1'):
+            configured = config.get('OBD', 'Port', fallback='').strip().upper()
+            if configured:
+                break
+    names = [p.device.upper() for p in ports]
+    if not names:
+        return 'USB-COM не найден • проверь кабель и драйвер', False
+    label = 'USB-COM • ' + ', '.join(names)
+    if configured and configured not in names:
+        return label + ' • в OBD.ini указан ' + configured, False
+    return label + (' • порт совпадает с OBD.ini' if configured else ' • тип кабеля не подтверждён'), bool(configured) or None
+
+
+def explain_error(error):
+    text = str(error)
+    for code, hint in {
+        'IFH-0009': 'ЭБУ не ответил. Проверь кабель, зажигание и COM-порт.',
+        'IFH-0002': 'Адаптер не отвечает. Проверь USB и драйвер.',
+        'IFH-0003': 'Ошибка обмена с адаптером. Проверь кабель и COM-порт.',
+    }.items():
+        if code in text.upper():
+            return f'{code} • {hint}'
+    return text[:200]

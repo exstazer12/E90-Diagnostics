@@ -60,3 +60,47 @@ class DiagnosticsTests(unittest.TestCase):
         for code in (None, 42):
             with self.assertRaises(RuntimeError):
                 client.clear_engine_faults(code)
+
+    def test_monitor_disconnect(self):
+        import queue
+        from contextlib import nullcontext
+        from main import monitor
+        events = queue.Queue()
+        commands = queue.Queue()
+        commands.put('stop')
+        with patch.object(client, 'engine_session', return_value=nullcontext(None)), \
+                patch.object(client, 'identify', return_value=[{'TYPE': 'DME'}]) as identify:
+            monitor(commands, events)
+            self.assertEqual(events.get_nowait()[0], 'reply')
+            self.assertEqual(events.get_nowait(), ('end', ''))
+            identify.assert_called_once()
+
+    def test_no_reply(self):
+        import queue
+        from contextlib import nullcontext
+        from main import monitor
+        events = queue.Queue()
+        with patch.object(client, 'engine_session', return_value=nullcontext(None)), \
+                patch.object(client, 'identify', side_effect=RuntimeError('IFH-0009')):
+            monitor(queue.Queue(), events)
+            kind, message = events.get_nowait()
+            self.assertEqual(kind, 'end')
+            self.assertIn('кабель', message)
+            self.assertTrue(events.empty())
+
+    def test_ports(self):
+        ports = Mock()
+        fake = {'serial': Mock(), 'serial.tools': Mock(), 'serial.tools.list_ports': ports}
+        with patch.dict('sys.modules', fake), patch.object(client, 'os') as system, \
+                patch('configparser.ConfigParser.read', return_value=['OBD.INI']), \
+                patch('configparser.ConfigParser.get', return_value='COM4'):
+            system.name = 'nt'
+            system.environ = {}
+            ports.comports.return_value = []
+            self.assertFalse(client.cable_status()[1])
+            port = Mock(vid=1027, device='COM5')
+            ports.comports.return_value = [port]
+            self.assertIn('COM4', client.cable_status()[0])
+            self.assertFalse(client.cable_status()[1])
+            port.device = 'COM4'
+            self.assertTrue(client.cable_status()[1])

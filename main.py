@@ -1,8 +1,8 @@
 import tkinter as tk
 from tkinter import messagebox
-import math, time, os, sys, queue, threading, webbrowser
+import time, os, sys, queue, threading, webbrowser
 from urllib.parse import quote_plus
-from collections import deque
+import ediabas_client as client
 from ediabas_client import fault_code
 
 BG='#101216'; PANEL='#1b1e24'; LINE='#30343d'; RED='#ef4355'; WHITE='#f4f5f7'; MUTED='#a4adbb'
@@ -12,10 +12,16 @@ def asset_path(name):
 
 class App:
     def __init__(self, root):
-        self.root=root; self.start=time.monotonic(); self.running=True; self.elapsed=0; self.last=self.start
-        self.history=deque(maxlen=120); self.page='Обзор'; self.buttons={}
-        self.diag_report=None; self.diag_message='Автомобиль не подключён' if os.name=='nt' else 'Режим демонстрации. Подключение доступно только в Windows.'; self.diag_busy=False; self.diag_queue=queue.Queue(); self.fault_items=[]
-        root.title('E90 Diagnostics  /  v0.3.1'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
+        self.root = root
+        self.state = 'Не подключено'
+        self.diag_busy = False
+        self.diag_report = None
+        self.diag_message = 'Нажми «Подключить» для связи с ЭБУ.' if os.name == 'nt' else 'Связь с ЭБУ доступна в Windows. Для примеров нажми «Демо».'
+        self.events = queue.Queue()
+        self.controls = None
+        self.last_reply = None
+        self.fault_items = []
+        root.title('E90 Diagnostics  /  v0.4.0'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
         try:
             self.icon=tk.PhotoImage(file=asset_path('assets/e90-diagnostics.png'))
             root.iconphoto(True,self.icon)
@@ -25,32 +31,47 @@ class App:
         app_menu=tk.Menu(menubar,tearoff=0)
         app_menu.add_command(label='О программе',command=self.about)
         app_menu.add_separator()
-        app_menu.add_command(label='Выход',command=root.destroy,accelerator='⌘Q' if sys.platform=='darwin' else 'Ctrl+Q')
+        app_menu.add_command(label='Выход',command=self.close,accelerator='⌘Q' if sys.platform=='darwin' else 'Ctrl+Q')
         menubar.add_cascade(label='E90 Diagnostics',menu=app_menu)
-        view_menu=tk.Menu(menubar,tearoff=0)
-        for name in ('Обзор','Графики','Диагностика'):
-            view_menu.add_command(label=name,command=lambda n=name:self.show(n))
-        menubar.add_cascade(label='Разделы',menu=view_menu)
         root.config(menu=menubar)
-        root.bind_all('<Command-q>',lambda _e:root.destroy())
-        root.bind_all('<Control-q>',lambda _e:root.destroy())
-        side=tk.Frame(root,bg=PANEL,width=220); side.pack(side='left',fill='y'); side.pack_propagate(False)
-        self.label(side,'E90',32,RED,bold=True).pack(anchor='w',padx=22,pady=(28,0))
-        self.label(side,'DIAGNOSTICS  /  0.3.1',11,MUTED).pack(anchor='w',padx=22,pady=(0,30))
-        for name in ('Обзор','Графики','Диагностика'):
-            b=self.themed_button(side,name,lambda n=name:self.show(n),anchor='w',padx=22,pady=13,base=PANEL,hover=LINE,pressed='#404650',font=('Arial',14))
-            b.pack(fill='x'); self.buttons[name]=b
-        self.label(side,'BMW E90  •  K+DCAN',11,MUTED).pack(side='bottom',anchor='w',padx=18,pady=24)
-        main=tk.Frame(root,bg=BG); main.pack(side='left',fill='both',expand=True,padx=24,pady=20)
-        self.label(main,'ПРИБОРЫ И ГРАФИКИ: ДЕМОНСТРАЦИОННЫЕ ДАННЫЕ',11,RED,bold=True,bg=BG).pack(anchor='w')
-        self.heading=self.label(main,'',26,WHITE,True,BG); self.heading.pack(anchor='w',pady=(12,16))
-        self.body=tk.Frame(main,bg=BG); self.body.pack(fill='both',expand=True)
-        self.values=(720,92,101,14.1); self.show('Обзор'); self.tick()
+        root.protocol('WM_DELETE_WINDOW', self.close)
+        root.bind_all('<Control-q>', lambda _: self.close())
+        side=tk.Frame(root,bg=PANEL,width=220)
+        side.pack(side='left',fill='y')
+        side.pack_propagate(False)
+        self.label(side,'E90',32,RED,True).pack(anchor='w',padx=18,pady=(20,0))
+        self.label(side,'DIAGNOSTICS  /  0.4.0',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
+        self.link_button=self.themed_button(side,'Подключить',self.connection,base=RED,fg=WHITE)
+        self.demo_button=self.themed_button(side,'Демо',self.demo)
+        self.usb_button=self.themed_button(side,'Проверить кабель',self.scan)
+        for button in (self.link_button,self.demo_button,self.usb_button):
+            button.pack(fill='x',padx=14,pady=4)
+        self.next_scan=0
+        self.photo=tk.PhotoImage(file=asset_path('assets/car.png'))
+        tk.Label(side,image=self.photo,bg=PANEL,borderwidth=0).pack(side='bottom',fill='x')
+        main=tk.Frame(root,bg=BG)
+        main.pack(fill='both',expand=True,padx=22,pady=18)
+        self.label(main,'Диагностика',24,WHITE,True,BG).pack(anchor='w')
+        self.status=self.label(main,'',16,WHITE,True,BG)
+        self.status.pack(anchor='w',pady=(10,4))
+        self.usb=self.label(main,'USB • поиск порта…',11,MUTED,bg=BG)
+        self.usb.pack(anchor='w',pady=(0,12))
+        self.body=tk.Frame(main,bg=BG)
+        self.body.pack(fill='both',expand=True)
+        self.build_diagnostics_page()
+        self.refresh()
+        self.root.after(150,self.poll)
+
+    def close(self):
+        if self.controls:
+            self.controls.put('stop')
+        self.root.destroy()
+
     def label(self,parent,text,size=12,color=WHITE,bold=False,bg=PANEL):
         return tk.Label(parent,text=text,font=('Arial',size,'bold' if bold else 'normal'),fg=color,bg=bg,anchor='w')
     def about(self):
         from tkinter import messagebox
-        messagebox.showinfo('О программе','E90 Diagnostics v0.3.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nПриборы и графики пока демонстрационные.',parent=self.root)
+        messagebox.showinfo('О программе','E90 Diagnostics v0.4.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
     def panel(self,parent): return tk.Frame(parent,bg=PANEL,highlightbackground=LINE,highlightthickness=1)
     def themed_button(self,parent,text,command,anchor='center',padx=14,pady=9,base=LINE,fg=WHITE,hover='#414650',pressed='#252932',font=('Arial',12)):
         b=tk.Label(parent,text=text,anchor=anchor,cursor='hand2',bg=base,fg=fg,font=font,padx=padx,pady=pady,highlightthickness=1,highlightbackground=LINE)
@@ -59,26 +80,113 @@ class App:
         b.bind('<ButtonPress-1>',lambda _e:b.config(bg=pressed) if b.cget('state')!='disabled' else None)
         b.bind('<ButtonRelease-1>',lambda _e:command() if b.cget('state')!='disabled' else None)
         return b
-    def show(self,name):
-        self.page=name; self.heading.config(text=name)
-        for n,b in self.buttons.items(): b.config(bg='#292d35' if n==name else PANEL,fg=RED if n==name else WHITE)
-        for w in self.body.winfo_children(): w.destroy()
-        self.cards=[]; self.charts=[]; self.gauge=None
-        if name=='Обзор':
-            top=tk.Frame(self.body,bg=BG); top.pack(fill='both',expand=True)
-            gauge=self.panel(top); gauge.pack(side='left',fill='both',expand=True,padx=(0,12)); self.label(gauge,'ОБОРОТЫ ДВИГАТЕЛЯ',12,MUTED,True).pack(anchor='w',padx=18,pady=12)
-            self.gauge=tk.Canvas(gauge,bg=PANEL,highlightthickness=0,width=330,height=230); self.gauge.pack(fill='both',expand=True)
-            metrics=tk.Frame(top,bg=BG); metrics.pack(side='left',fill='both',expand=True)
-            for i,title,unit in [(1,'Охлаждающая жидкость','°C'),(2,'Температура масла','°C'),(3,'Напряжение АКБ','В')]:
-                p=self.panel(metrics); p.pack(fill='both',expand=True,pady=(0,8)); self.label(p,title,12,MUTED).pack(anchor='w',padx=16,pady=(8,0)); l=self.label(p,'—',25,WHITE,True); l.pack(anchor='w',padx=16,pady=(0,8)); self.cards.append((l,i,unit))
-            self.chart(self.body,'Обороты / последние 60 секунд',0,600,3000,RED,140)
-        elif name=='Графики':
-            for title,i,lo,hi,color in [('Обороты, об/мин',0,600,3000,RED),('Охлаждающая жидкость, °C',1,85,105,'#65b9ff'),('Масло, °C',2,90,115,'#f2b45e'),('АКБ, В',3,12,15,'#7bd4a2')]: self.chart(self.body,title,i,lo,hi,color,75)
-        elif name=='Диагностика':
-            self.build_diagnostics_page()
-        if name in ('Обзор','Графики'):
-            bar=tk.Frame(self.body,bg=BG); bar.pack(fill='x',pady=(8,0)); self.pause=self.themed_button(bar,'Пауза' if self.running else 'Продолжить',self.toggle,base=RED,fg=BG,hover='#ff6575',pressed='#c92d3d'); self.pause.pack(side='right'); self.label(bar,'Источник: генератор демонстрационных данных',10,MUTED,bg=BG).pack(side='left')
-        self.render()
+    def scan(self):
+        if self.usb_button.cget('state')=='disabled': return
+        self.usb_button.config(state='disabled')
+        def check():
+            try:
+                result=client.cable_status()
+            except Exception:
+                result=('USB • не удалось проверить порты и OBD.ini',False)
+            self.events.put(('usb',result))
+        threading.Thread(target=check,daemon=True).start()
+
+    def demo(self):
+        if self.controls: return
+        if self.state=='Демо':
+            self.reset('Не подключено','Демо выключено.')
+            return
+        self.state='Демо'
+        self.diag_message='Учебные примеры OBD-II. Данные автомобиля не считываются.'
+        self.diag_report={'faults':[
+            {'F_CODE':code,'F_ORT_TEXT':label} for code,label in (
+                ('P0300','Пропуски воспламенения в нескольких цилиндрах'),
+                ('P0301','Пропуски воспламенения в первом цилиндре'),
+                ('P0171','Слишком бедная смесь, ряд 1'),
+                ('P0420','Низкая эффективность катализатора, ряд 1'),
+                ('P0118','Высокий уровень сигнала датчика температуры ОЖ'),
+                ('P0562','Низкое напряжение бортовой сети'))]}
+        self.refresh()
+
+    def reset(self,state,message):
+        self.state=state
+        self.diag_message=message
+        self.last_reply=None
+        self.diag_busy=False
+        self.diag_report=None
+        self.refresh()
+
+    def refresh(self):
+        active=self.controls is not None
+        demo=self.state=='Демо'
+        online=self.state=='Подключено'
+        caption='ДЕМО  •  Автомобиль не подключён' if demo else self.state
+        if online:
+            caption+='  •  ответ ЭБУ в '+time.strftime('%H:%M:%S')
+        self.status.config(text='●  '+caption,fg='#70d69a' if online else '#ffc45c' if demo else RED)
+        self.link_button.config(text='Завершение…' if active and self.state in ('Нет ответа','Связь потеряна') else 'Отключить' if active else 'Подключить',
+            state='disabled' if os.name!='nt' or demo or self.state in ('Отключение…','Нет ответа','Связь потеряна') and active else 'normal')
+        self.demo_button.config(text='Выйти из демо' if demo else 'Демо',state='disabled' if active else 'normal')
+        self.render_diagnostics_page()
+
+    def connection(self):
+        if self.controls:
+            self.controls.put('stop')
+            self.reset('Отключение…','Закрываю сеанс EDIABAS.')
+            return
+        if os.name!='nt' or self.state=='Демо': return
+        self.controls=queue.Queue()
+        self.reset('Подключение…','Жду ответа блока двигателя.')
+        self.started=time.monotonic()
+        self.scan()
+        threading.Thread(target=monitor,args=(self.controls,self.events),daemon=True).start()
+
+    def start_diagnostics(self):
+        if self.state!='Подключено' or self.diag_busy: return
+        self.diag_busy=True
+        self.diag_report=None
+        self.diag_message='Чтение памяти ошибок…'
+        self.render_diagnostics_page()
+        self.controls.put('read')
+
+    def poll(self):
+        if time.monotonic()>=self.next_scan:
+            self.next_scan=time.monotonic()+3
+            self.scan()
+        while not self.events.empty():
+            kind,data=self.events.get_nowait()
+            if kind=='usb':
+                label,ok=data
+                self.usb.config(text=label,fg={True:'#70d69a',False:RED,None:MUTED}[ok])
+                self.usb_button.config(state='normal')
+            elif kind=='end':
+                self.controls=None
+                if self.state=='Отключение…':
+                    self.reset('Не подключено','Соединение закрыто.')
+                elif self.state not in ('Связь потеряна','Нет ответа'):
+                    self.reset('Связь потеряна' if self.last_reply else 'Не удалось подключиться',data)
+                else:
+                    self.refresh()
+            elif self.state in ('Отключение…','Связь потеряна','Нет ответа'):
+                continue
+            elif kind=='reply':
+                self.last_reply=time.monotonic()
+                if self.state!='Подключено':
+                    self.state='Подключено'
+                    self.diag_message='ЭБУ ответил. Нажми «Прочитать ошибки».'
+                    self.refresh()
+                self.status.config(text='●  Подключено  •  ответ ЭБУ в '+time.strftime('%H:%M:%S'))
+                self.fault_detail.config(text=data)
+            elif kind in ('report','read_error'):
+                self.diag_busy=False
+                self.diag_report=data if kind=='report' else None
+                self.diag_message=f"Записей ошибок: {len(data['faults'])}" if kind=='report' else data
+                self.render_diagnostics_page()
+        if self.state in ('Подключение…','Подключено') and time.monotonic()-(self.last_reply or self.started)>12:
+            self.controls.put('stop')
+            self.reset('Связь потеряна' if self.last_reply else 'Нет ответа','Истекло время ожидания. Завершаю сеанс.')
+        self.root.after(150,self.poll)
+
     def build_diagnostics_page(self):
         top=self.panel(self.body); top.pack(fill='x')
         self.label(top,'K+DCAN / EDIABAS  •  БЛОК ДВИГАТЕЛЯ',15,RED,True).pack(anchor='w',padx=16,pady=(14,4))
@@ -88,11 +196,12 @@ class App:
         self.connect_button=self.themed_button(row,'Прочитать ошибки',self.start_diagnostics,base=RED,fg=BG,hover='#ff6575',pressed='#c92d3d')
         self.connect_button.pack(side='left')
         clear_row=tk.Frame(top,bg=PANEL); clear_row.pack(fill='x',padx=16,pady=(0,12))
-        self.clear_selected_button=self.themed_button(clear_row,'Стереть выбранную',self.confirm_clear_selected,base=LINE,hover='#414650',pressed='#252932')
+        self.clear_selected_button=self.themed_button(clear_row,'Стереть выбранную',lambda:self.remove_demo(False),base=LINE,hover='#414650',pressed='#252932')
         self.clear_selected_button.pack(side='left')
-        self.clear_all_button=self.themed_button(clear_row,'Стереть все',self.confirm_clear_all,base=LINE,hover='#414650',pressed='#252932')
+        self.clear_all_button=self.themed_button(clear_row,'Стереть все',lambda:self.remove_demo(True),base=LINE,hover='#414650',pressed='#252932')
         self.clear_all_button.pack(side='left',padx=(8,0))
-        self.label(clear_row,'Нет проверенной команды стирания',10,MUTED).pack(side='left',padx=10)
+        self.clear_note=self.label(clear_row,'',10,MUTED)
+        self.clear_note.pack(side='left',padx=10)
         self.search_button=self.themed_button(row,'Искать код онлайн',self.search_selected_fault,base=LINE,hover='#414650',pressed='#252932')
         self.search_button.pack(side='left',padx=(8,0))
 
@@ -123,96 +232,27 @@ class App:
         if not report:
             self.fault_list.insert(tk.END,'Пока нет данных от автомобиля.')
         elif not self.fault_items:
-            self.fault_list.insert(tk.END,'В блоке двигателя ошибок не найдено.')
-        ident=report.get('identification') or []
-        if ident:
-            compact=[]
-            for row in ident:
-                for key,value in row.items():
-                    if key not in ('JOBNAME','JOB_STATUS') and value not in (None,''):
-                        compact.append(f'{key}: {value}')
-            if compact: self.fault_detail.config(text='Идентификация: '+ '  •  '.join(compact[:4]))
-        elif not report:
-            self.fault_detail.config(text='Подключись к автомобилю, чтобы прочитать текущие ошибки.')
-        else:
-            self.fault_detail.config(text='Сначала сохрани коды и устрани причину неисправности.')
+            self.fault_list.insert(tk.END,'Для восстановления примеров выйди из демо и включи его снова.' if self.state=='Демо' else 'В блоке двигателя ошибок не найдено.')
+        if self.state!='Подключено':
+            self.fault_detail.config(text='Примеры кодов • выбери строку для поиска' if self.state=='Демо' else 'Нет данных ЭБУ')
         self.update_diagnostics_buttons()
 
     def update_diagnostics_buttons(self,_event=None):
         if not hasattr(self,'clear_selected_button') or not self.clear_selected_button.winfo_exists(): return
-        report=self.diag_report or {}; selection=self.fault_list.curselection()
-        can_select=bool(report.get('clear_selected_supported')) and bool(selection)
-        can_all=bool(report.get('clear_all_supported')) and bool(report.get('clear_job'))
-        busy='disabled' if self.diag_busy else 'normal'
-        self.clear_selected_button.config(state=busy if can_select else 'disabled')
-        self.clear_all_button.config(state=busy if can_all else 'disabled')
-        self.search_button.config(state=busy if self.selected_code() else 'disabled')
-        self.connect_button.config(state='disabled' if self.diag_busy or os.name!='nt' else 'normal')
+        demo=self.state=='Демо'
+        self.clear_note.config(text='Только учебный список' if demo else 'Стирание в ЭБУ недоступно')
+        self.clear_selected_button.config(text='Убрать пример' if demo else 'Стереть выбранную',state='normal' if demo and self.selected_code() else 'disabled')
+        self.clear_all_button.config(text='Убрать все примеры' if demo else 'Стереть все',state='normal' if demo and self.fault_items else 'disabled')
+        self.search_button.config(state='normal' if self.selected_code() and not self.diag_busy else 'disabled')
+        self.connect_button.config(state='normal' if self.state=='Подключено' and not self.diag_busy else 'disabled')
 
-    def start_diagnostics(self):
-        self.start_diag_worker('read')
-
-    def start_diag_worker(self,action,code=None):
-        if self.diag_busy: return
-        if os.name!='nt':
-            self.diag_message='Подключение K+DCAN через EDIABAS доступно только в Windows.'
-            self.render_diagnostics_page(); return
-        self.diag_report=None; self.diag_busy=True; self.diag_message='Подключаюсь к D_MOTOR через настройки EDIABAS…'
+    def remove_demo(self,all_rows):
+        if self.state!='Демо' or self.controls: return
+        if all_rows:
+            self.diag_report['faults'].clear()
+        elif self.selected_code():
+            self.diag_report['faults'].pop(self.fault_list.curselection()[0])
         self.render_diagnostics_page()
-        def worker():
-            try:
-                from ediabas_client import read_engine_diagnostics, clear_engine_faults
-                cleared=clear_engine_faults(code) if action=='clear' else None
-                report=read_engine_diagnostics()
-                self.diag_queue.put(('ok',report,cleared))
-            except Exception as exc:
-                self.diag_queue.put(('error',str(exc),None))
-        threading.Thread(target=worker,daemon=True).start()
-        self.root.after(200,self.poll_diag_result)
-
-    def poll_diag_result(self):
-        try: state,payload,cleared=self.diag_queue.get_nowait()
-        except queue.Empty:
-            if self.diag_busy: self.root.after(200,self.poll_diag_result)
-            return
-        self.diag_busy=False
-        if state=='ok':
-            self.diag_report=payload
-            if cleared is None:
-                self.diag_message=f"Связь с D_MOTOR установлена. Записей ошибок: {len(payload.get('faults',[]))}."
-            elif cleared.get('jobstatus','').upper() in ('OK','OKAY'):
-                self.diag_message='Команда очистки выполнена; память ошибок перечитана.'
-            else:
-                self.diag_message=f"Ответ EDIABAS: {cleared.get('jobstatus') or 'статус не указан'}. Проверь результат повторным чтением."
-            if payload.get('messages'):
-                self.diag_message+=' '+' '.join(payload['messages'])
-        else:
-            self.diag_message=f"Ошибка диагностики: {payload}"
-        self.render_diagnostics_page()
-
-    def _clear_warning(self,scope):
-        return (f"Будет отправлена команда стирания {scope}.\n\n"
-                "Перед продолжением поставь машину на ровную площадку, включи стояночный тормоз и выключи двигатель. "
-                "Зажигание оставь в положении, необходимом для диагностики; обеспечь стабильное питание автомобиля.\n\n"
-                "Сначала сохрани коды и устрани причину неисправности. Очистка не ремонтирует машину и может удалить диагностические данные. Продолжить?")
-
-    def confirm_clear_selected(self):
-        selection=self.fault_list.curselection()
-        if not selection or not self.diag_report: return
-        if not self.diag_report.get("clear_selected_supported") or not self.selected_code(): return
-        argument=(self.diag_report.get('clear_arguments') or [''])[0]
-        row=self.fault_items[selection[0]]; value=row.get(argument)
-        try: code=int(value,0) if isinstance(value,str) else int(value)
-        except (TypeError,ValueError):
-            messagebox.showerror('Нельзя стереть выбранную ошибку','В ответе блока нет кода в формате, который поддерживает этот профиль EDIABAS.',parent=self.root); return
-        label=row.get('F_ORT_TEXT') or row.get('F_ART1_TEXT') or str(value)
-        if messagebox.askyesno('Подтверждение очистки',self._clear_warning(f'выбранного кода {value} ({label})'),default='no',parent=self.root):
-            self.start_diag_worker('clear',code)
-
-    def confirm_clear_all(self):
-        if not (self.diag_report or {}).get("clear_all_supported"): return
-        if messagebox.askyesno('Подтверждение очистки',self._clear_warning('всех ошибок только в блоке двигателя D_MOTOR'),default='no',parent=self.root):
-            self.start_diag_worker('clear',None)
 
     def selected_code(self):
         selection=self.fault_list.curselection()
@@ -226,31 +266,34 @@ class App:
         query=quote_plus(f'BMW E90 {code}')
         webbrowser.open_new_tab(f'https://www.google.com/search?q={query}')
 
-    def toggle(self):
-        self.running=not self.running; self.pause.config(text='Пауза' if self.running else 'Продолжить')
-    def chart(self,parent,title,i,lo,hi,color,height):
-        p=self.panel(parent); p.pack(fill='both',expand=True,pady=(8,0)); self.label(p,title,11,MUTED,True).pack(anchor='w',padx=12,pady=(6,0)); c=tk.Canvas(p,bg=PANEL,height=height,highlightthickness=0); c.pack(fill='both',expand=True,padx=8,pady=4); self.charts.append((c,i,lo,hi,color))
-    def tick(self):
-        now=time.monotonic()
-        if self.running:
-            self.elapsed+=now-self.last; t=self.elapsed; self.values=(round(720+1100*max(0,math.sin(t/6))**4+25*math.sin(t*3)),round(92+2*math.sin(t/15),1),round(101+3*math.sin(t/22),1),round(14.1+.15*math.sin(t/4),2)); self.history.append(self.values)
-        self.last=now; self.render(); self.root.after(500,self.tick)
-    def render(self):
-        for l,i,unit in self.cards: l.config(text=f'{self.values[i]} {unit}')
-        if self.gauge:
-            c=self.gauge; c.delete('all'); w=max(c.winfo_width(),330); h=max(c.winfo_height(),180); r=min(w*.40,h*.65); x=w/2; y=h*.72; box=(x-r,y-r,x+r,y+r)
-            c.create_arc(*box,start=0,extent=180,style='arc',outline=LINE,width=15); c.create_arc(*box,start=180,extent=-180*min(self.values[0]/7000,1),style='arc',outline=RED,width=15)
-            for n in range(8):
-                a=math.pi*(1-n/7); c.create_text(x+(r-25)*math.cos(a),y-(r-25)*math.sin(a),text=str(n),fill=MUTED,font=('Arial',10))
-            c.create_text(x,y-22,text=str(self.values[0]),fill=WHITE,font=('Arial',38,'bold')); c.create_text(x,y+15,text='об/мин  •  DEMO',fill=MUTED,font=('Arial',11))
-        for c,i,lo,hi,color in self.charts:
-            c.delete('all'); w=max(c.winfo_width(),100); h=max(c.winfo_height(),45); left=42; right=w-10; top=8; bottom=h-17
-            for k in range(3):
-                y=top+(bottom-top)*k/2; c.create_line(left,y,right,y,fill=LINE); c.create_text(left-5,y,text=f'{hi-(hi-lo)*k/2:g}',anchor='e',fill=MUTED,font=('Arial',9))
-            pts=[]
-            for j,row in enumerate(self.history): pts.extend((left+(right-left)*(120-len(self.history)+j)/119,bottom-(bottom-top)*max(0,min(1,(row[i]-lo)/(hi-lo)))))
-            if len(pts)>=4: c.create_line(*pts,fill=color,width=2)
-            c.create_text(right,h-4,text='сейчас',anchor='se',fill=MUTED,font=('Arial',9))
+
+def monitor(commands,events):
+    error=''
+    try:
+        with client.engine_session() as link:
+            while True:
+                ident=client.identify(link)
+                fields=[f'{k}: {v}' for row in ident for k,v in row.items()
+                        if k not in ('JOB_STATUS','JOBNAME','JOBSTATUS') and isinstance(v,(str,int,float))]
+                events.put(('reply','ЭБУ • '+'   '.join(fields[:3])[:85]))
+                try:
+                    action=commands.get(timeout=3)
+                except queue.Empty:
+                    continue
+                if action=='stop': break
+                if action=='read':
+                    try:
+                        report=client.read_engine_diagnostics(link,ident)
+                    except Exception as exc:
+                        events.put(('read_error',client.explain_error(exc)))
+                    else:
+                        events.put(('report',report))
+    except Exception as exc:
+        error=client.explain_error(exc)
+    finally:
+        events.put(('end',error))
+
+
 if __name__=='__main__':
     root=tk.Tk(); app=App(root)
     if '--self-test' in sys.argv:
@@ -260,16 +303,17 @@ if __name__=='__main__':
             assert app.icon is not None
             if sys.platform == 'win32':
                 assert sys.maxsize < 2**32 and importlib.util.find_spec('pydiabas')
-            for name in app.buttons:
-                app.show(name)
-                root.update_idletasks()
-                app.render()
-            assert app.clear_all_button.cget('state') == 'disabled'
-            app.show('Графики')
-            app.toggle()
-            app.toggle()
-            app.show('Обзор')
-            assert app.history
+            assert app.controls is None
+            app.demo()
+            assert app.state=='Демо' and len(app.fault_items)==6
+            app.fault_list.selection_set(0)
+            app.remove_demo(False)
+            assert len(app.fault_items)==5
+            app.remove_demo(True)
+            assert not app.fault_items
+            app.demo()
+            assert app.clear_all_button.cget('state')=='disabled'
+            assert not app.fault_items and app.controls is None
         finally:
             root.destroy()
     else:

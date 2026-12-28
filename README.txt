@@ -1,48 +1,96 @@
-# E90 Diagnostics 0.3.1
+# E90 Diagnostics · 0.4.0
 
-В Windows раздел «Диагностика» читает память ошибок двигателя BMW E90 в фоновом потоке. На автомобиле работа не проверена. На всех системах «Обзор» и «Графики» показывают только симуляцию, даже после подключения. В macOS и Linux доступна только симуляция.
+<img align="right" width="145" src="assets/car.png" alt="BMW E90 в мастерской">
 
-## Скачать и установить
+**Хочешь просто посмотреть?** Установи приложение и нажми **Демо**. Откроются шесть учебных примеров OBD-II. Можно убрать один или все примеры. Повторный вход в демо восстановит список. Для поиска выбери строку и нажми **Искать код онлайн**. В Google передаются модель и код, без VIN и описания.
 
-Во все сборки включены Python, Tkinter и Tcl/Tk. Устанавливать Python или пакеты pip отдельно не нужно. Windows включает также PyDIABAS и библиотеку Visual C++ x86. Для запуска интерфейса подключение к автомобилю не требуется.
+**Хочешь подключить машину?** Нужна Windows с драйвером кабеля и настроенным EDIABAS. На автомобиле версия пока не проверялась. Стирание отключено. Поддержано чтение памяти двигателя, без вымышленных показаний приборов.
 
-Для Linux нужна графическая сессия X11 или XWayland и glibc от 2.35. APT установит системные зависимости пакета DEB. Для архива нужны также zlib, библиотеки X11, Xext, Xrender, Xft, Xss и Fontconfig.
+[Все загрузки](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.4.0) · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение)
 
-Готовые файлы версии **0.3.1** находятся на странице [Releases](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.3.1).
+Python и библиотеки интерфейса уже внутри. Выбери **один** способ установки. Сборки Windows и macOS без сертификата издателя. При предупреждении SmartScreen или Gatekeeper проверь источник файла. Не отключай системную защиту.
 
-| Система | Файл | Установка |
-| --- | --- | --- |
-| Windows 10/11 | `E90Diagnostics-Setup-0.3.1.exe` | Скачайте и запустите установщик. По желанию добавьте ярлык на рабочий стол. |
-| macOS на Apple Silicon (M1–M4) | `E90Diagnostics-0.3.1-macOS-arm64.dmg` | Откройте образ и перетащите приложение в «Программы». |
-| Debian / Ubuntu, x64 | `E90Diagnostics-0.3.1-amd64.deb` | Установите пакет командой ниже. |
-| Другие дистрибутивы Linux, x64 | `E90Diagnostics-0.3.1-Linux-x64.tar.gz` | Распакуйте архив и запустите `E90Diagnostics` внутри папки. |
+## Windows
 
-Установка `.deb`:
-
-```bash
-sudo apt install ./E90Diagnostics-0.3.1-amd64.deb
-```
-
-Сборки Windows и macOS пока не подписаны сертификатом разработчика. Поэтому система может показать предупреждение о неизвестном издателе. Перед запуском проверьте, что файл скачан со страницы Releases этого репозитория.
-
-Windows SmartScreen может предупредить о неизвестном приложении. Если происхождение файла вызывает сомнения, отмените запуск.
-
-## Диагностика в Windows
-
-1. Установите драйвер K+DCAN и настройте EDIABAS, интерфейс STD:OBD и COM-порт в OBD.ini. Нужны данные D_MOTOR и библиотека API32.DLL. Программа ищет её в PATH и автоматически проверяет `C:\EDIABAS\BIN`. Системные настройки не меняются. Эти компоненты в комплект не входят.
-2. Припаркуйте автомобиль, включите стояночный тормоз, заглушите двигатель и обеспечьте стабильное питание. Подключите кабель и включите зажигание в диагностическом режиме. Закройте INPA и Tool32.
-3. Откройте «Диагностика» → «Прочитать ошибки». Приложение запрашивает IDENT и FS_LESEN. При неподдерживаемом ответе отсутствие ошибок не гарантируется.
-4. Выберите строку и нажмите «Искать код онлайн». В браузере откроется Google с запросом из BMW E90 и кода. VIN, описание и полный ответ ЭБУ в запрос не включаются.
-
-Обе кнопки стирания отключены. Для доступных профилей область действия FS_LOESCHEN не подтверждена. Пустой список аргументов или название параметра не гарантируют безопасное стирание. Автоматического перехода к полной очистке нет.
-
-## Запуск и сборка
-
-Для исходников нужен Python 3.12 с Tkinter. На macOS и Linux запустите `python3 main.py`. В Windows используйте 32-разрядный Python даже на x64.
+[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-Setup-0.4.0.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
 
 ```powershell
-py -3.12-32 -m pip install PyDIABAS==1.2.0
-py -3.12-32 main.py
+$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.4.0.exe'
+Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-Setup-0.4.0.exe' -OutFile $file -ErrorAction Stop
+Start-Process -FilePath $file -Wait
 ```
 
-Готовый установщик включает Python и [PyDIABAS 1.2.0](https://pypi.org/project/PyDIABAS/1.2.0/). Для сборки установите зависимости через `python -m pip install -r requirements-build.txt`. Команды PyInstaller и Inno Setup приведены в [.github/workflows/release.yml](.github/workflows/release.yml).
+В мастере нажми **Далее → Установить → Завершить**. Программа появится в меню «Пуск». Для демо больше ничего не нужно.
+
+## Mac
+
+[Скачать DMG для Apple Silicon](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-0.4.0-macOS-arm64.dmg). Открой образ и перетащи E90 Diagnostics в Applications. Или нажми **⌘ + пробел**, введи «Терминал» и вставь блок целиком. Команды сохранят программу в личной папке приложений и не заменят существующую копию.
+
+```bash
+(
+  set -e
+  work=$(mktemp -d)
+  curl -fL 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-0.4.0-macOS-arm64.dmg' -o "$work/E90.dmg"
+  hdiutil attach "$work/E90.dmg" -readonly -nobrowse -mountpoint "$work/disk"
+  trap 'hdiutil detach "$work/disk"' EXIT
+  mkdir -p "$HOME/Applications"
+  app="$HOME/Applications/E90 Diagnostics.app"
+  if [ -e "$app" ]; then echo "Приложение уже установлено в $app"; exit 1; fi
+  ditto "$work/disk/E90 Diagnostics.app" "$app"
+  open "$app"
+)
+```
+
+### Если нужен автомобиль на Mac
+
+В приложении macOS доступно демо. Для диагностики проще использовать отдельный компьютер Windows. Другой вариант для Apple Silicon — [Parallels Desktop](https://www.parallels.com/products/desktop/) и [Windows 11 Arm](https://www.microsoft.com/software-download/windows11arm64).
+
+1. Установи Windows в Parallels и запусти её.
+2. Подключи кабель и [передай USB-устройство гостевой Windows](https://kb.parallels.com/en/118689). Проверь появление COM-порта в Windows.
+3. Нужен **драйвер Windows ARM64** для чипа кабеля. Если такого драйвера нет, используй ПК Windows x64. Совместимость EDIABAS с эмуляцией x86 не гарантирована.
+4. Внутри Windows установи EXE и следуй разделу «Подключение». Виртуальная машина с автомобилем не проверялась.
+
+## Linux
+
+В графической сессии X11 или XWayland открой терминал сочетанием **Ctrl + Alt + T**. Выбери один вариант для x86-64 с glibc 2.35 или новее.
+
+**Ubuntu 22.04+ или Debian 12+** • [Скачать DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-0.4.0-amd64.deb). APT установит системные зависимости. При вводе пароля символы могут не отображаться.
+
+```bash
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-0.4.0-amd64.deb &&
+sudo apt install ./E90Diagnostics-0.4.0-amd64.deb &&
+e90-diagnostics
+```
+
+**Другие дистрибутивы** • [Скачать архив](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-0.4.0-Linux-x64.tar.gz). Нужны zlib, X11, Xext, Xrender, Xft, Xss и Fontconfig.
+
+```bash
+mkdir -p "$HOME/E90-0.4.0" && cd "$HOME/E90-0.4.0" &&
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.4.0/E90Diagnostics-0.4.0-Linux-x64.tar.gz &&
+tar -xzf E90Diagnostics-0.4.0-Linux-x64.tar.gz &&
+./E90Diagnostics/E90Diagnostics
+```
+
+### Если нужен автомобиль на Linux
+
+Приложение Linux работает в режиме демо. Для возможной диагностики на x64 установи [VirtualBox](https://www.virtualbox.org/wiki/Linux_Downloads) и [Windows 11 x64](https://www.microsoft.com/software-download/windows11) с действующей лицензией. Включи USB-контроллер виртуальной машины. В запущенной Windows выбери **Устройства → USB → адаптер кабеля** в меню VirtualBox. Если устройство недоступно, проверь членство пользователя Linux в группе vboxusers и права доступа к USB. Внутри Windows установи EXE и проверь COM-порт. Такой вариант на автомобиле не проверялся.
+
+## Подключение
+
+1. Нужен USB-кабель K+DCAN. В Windows открой **Диспетчер устройств → Порты (COM и LPT)**. Посмотри, какой порт появляется при подключении кабеля. Например, COM3. Если он не появился, проверь драйвер именно своего чипа — [FTDI VCP](https://ftdichip.com/drivers/vcp-drivers/) или [WCH CH340/CH341](https://www.wch-ic.com/downloads/CH341SER_EXE.html). Не устанавливай оба наугад.
+2. Нужна собственная настроенная установка BMW EDIABAS с 32-битной API32.DLL, EDIABAS.INI, OBD.INI, группой D_MOTOR и соответствующими данными двигателя. [Портал BMW](https://bmwtechinfo.bmwgroup.com/tisUI/) содержит сведения о диагностическом ПО. Публичных официальных прямых ссылок на эти отдельные файлы подтвердить не удалось. Не скачивай разрозненные DLL. INPA для запуска программы не требуется.
+3. Проверь в настройках EDIABAS интерфейс STD:OBD и в OBD.INI раздел [OBD], параметр Port. Он должен совпадать с портом кабеля. Закрой INPA и Tool32.
+4. Припаркуй автомобиль, включи стояночный тормоз, заглуши двигатель. Обеспечь стабильное питание. Подключи кабель и включи зажигание для диагностики.
+5. Нажми **Проверить кабель**. Показывается список USB-COM и совпадение с портом в стандартных папках OBD.INI. Во всех версиях список портов обновляется каждые три секунды без открытия порта. На Mac и Linux отображаются имена USB-устройств без проверки OBD.INI. Другие USB-адаптеры тоже могут попасть в список. По одному порту нельзя подтвердить связь с машиной.
+6. Выйди из демо и нажми **Подключить**. Зелёный статус появится после ответа на IDENT. Пока сеанс открыт, программа запрашивает идентификацию примерно каждые три секунды. Нажми **Прочитать ошибки** для запроса FS_LESEN. Перед отсоединением кабеля нажми **Отключить**. Автоматического переподключения нет.
+
+| Сообщение | Что проверить |
+|---|---|
+| Не подключено | Начальное состояние. Нажми «Подключить» в Windows. |
+| IFH-0009 | ЭБУ не ответил. Проверь наличие кабеля, COM-порт, зажигание и настройки EDIABAS. Код не подтверждает наличие адаптера. |
+| IFH-0002 или IFH-0003 | Проверь USB, драйвер и занятость порта. |
+| Нет ответа или связь потеряна | Дождись закрытия сеанса, проверь подключение и повтори вручную. |
+
+## Для разработчиков
+
+Python 3.12 с Tkinter, в Windows x86. Для сборки выполни `python -m pip install -r requirements-build.txt`, для запуска — `python main.py`. [Команды сборки](.github/workflows/release.yml) · [PyDIABAS](https://pypi.org/project/PyDIABAS/1.2.0/) · [pySerial](https://pypi.org/project/pyserial/3.5/).
