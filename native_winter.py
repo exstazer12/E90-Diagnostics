@@ -4,21 +4,23 @@ import json, base64, io
 from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox, filedialog
-import AppKit
-import WebKit
+import sys
 import handbook, lighting, telemetry as tm, paint
 from ediabas_client import fault_code
 
 
-class WinterHandler(AppKit.NSObject):
-    def userContentController_didReceiveScriptMessage_(self, controller, msg):
-        if (
-            not msg.frameInfo().isMainFrame()
-            or not msg.frameInfo().request().URL().isFileURL()
-        ):
-            return
-        payload = json.loads(str(msg.body()))
-        self.bridge.pending.append(payload)
+if sys.platform == "darwin":
+    import AppKit, WebKit
+
+    class WinterHandler(AppKit.NSObject):
+        def userContentController_didReceiveScriptMessage_(self, controller, msg):
+            if (
+                not msg.frameInfo().isMainFrame()
+                or not msg.frameInfo().request().URL().isFileURL()
+            ):
+                return
+            payload = json.loads(str(msg.body()))
+            self.bridge.pending.append(payload)
 
 
 class NativeWinter:
@@ -30,6 +32,13 @@ class NativeWinter:
         self.visible = False
         self.assets = Path(assets).resolve()
         a.root.update_idletasks()
+        if sys.platform == "win32":
+            from windows_web import Surface
+
+            self.web = Surface(self)
+            self.refresh()
+            self.poll()
+            return
         self.window = next(
             w
             for w in AppKit.NSApplication.sharedApplication().windows()
@@ -58,6 +67,10 @@ class NativeWinter:
         self.visible = not self.app.settings.get("legacy")
         self.web.setHidden_(not self.visible)
         self.last = None
+        if sys.platform == "win32":
+            if self.visible:
+                self.app.current_page = "web"
+            return
         if self.visible:
             self.window.makeFirstResponder_(self.web)
             self.app.current_page = "web"
@@ -94,6 +107,14 @@ class NativeWinter:
         spec = paint.vehicle_spec(s, a.car_key(), demo)
         model, engine = paint.spec_labels(spec)
         return dict(
+            windows=sys.platform == "win32",
+            online=a.state == "Подключено",
+            linked=a.controls is not None,
+            linkDisabled=a.link_button.cget("state") == "disabled",
+            readDisabled=a.connect_button.cget("state") == "disabled",
+            fullVin=bool(a.car_key()),
+            frm=a.light_snapshot.generation if a.light_snapshot else "",
+            lampState=a.light_snapshot.outputs if a.light_snapshot else {},
             spec=spec,
             model=model,
             engine=engine,
@@ -207,9 +228,37 @@ class NativeWinter:
         elif cmd == "check":
             if a.scan_event:
                 a.stop_map()
-            elif a.state == "Демо" and not a.live:
+            elif a.state in ("Демо", "Подключено") and not a.live:
                 a.map_window()
                 a.start_map()
+        elif (
+            cmd == "connect"
+            and sys.platform == "win32"
+            and a.link_button.cget("state") == "normal"
+        ):
+            a.connection()
+        elif cmd == "read" and a.connect_button.cget("state") == "normal":
+            a.start_diagnostics()
+        elif cmd == "frm" and a.state == "Подключено":
+            a.request_lights()
+        elif (
+            cmd == "details"
+            and a.state == "Подключено"
+            and 0 <= value < len(a.fault_items)
+        ):
+            a.fault_list.selection_clear(0, "end")
+            a.fault_list.selection_set(value)
+            a.details()
+        elif (
+            cmd == "archive"
+            and not s["private"]
+            and a.state == "Подключено"
+            and a.diag_report
+            and s.get("active")
+        ):
+            a.garage.remember(
+                a.report_time, [fault_code(r) or "?" for r in a.fault_items]
+            )
         elif cmd == "usb":
             a.scan()
         elif cmd == "journal":
@@ -249,17 +298,23 @@ class NativeWinter:
                 p.format(side) for p in lighting.OUTPUTS for side in lighting.SIDES
             ]:
                 a.toggle_lamp(value)
-        elif cmd == "spec" and a.state == "Демо":
+        elif cmd == "spec" and (a.state == "Демо" or a.car_key()):
             try:
-                paint.save_spec(s, "", True, *value)
+                paint.save_spec(s, a.car_key(), a.state == "Демо", *value)
                 a.garage.save()
             except ValueError as exc:
                 messagebox.showerror("Профиль", str(exc), parent=a.root)
         elif cmd in ("snow", "private", "large", "dark", "color"):
             if cmd == "dark":
                 s["theme"] = s["winter_theme"] = "Синяя" if value else "Зимняя"
-            elif cmd == "color" and value in paint.NAMES:
-                if a.state == "Демо":
+            elif cmd == "color" and value in (*paint.NAMES, "Авто"):
+                if a.car_key():
+                    saved = s.setdefault("paint_by_vin", {})
+                    if value == "Авто":
+                        saved.pop(a.car_key(), None)
+                    else:
+                        saved[a.car_key()] = value
+                elif a.state == "Демо" and value in paint.NAMES:
                     s["demo_paint"] = value
                 else:
                     s["preview_paint"] = value

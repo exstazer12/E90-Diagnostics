@@ -59,7 +59,7 @@ class App(Winter, Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.8.1")
+        root.title("E90 Diagnostics  /  v0.8.2")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -243,7 +243,7 @@ class App(Winter, Features, LightPanel):
         self.paint()
 
         if (
-            sys.platform == "darwin"
+            sys.platform in ("darwin", "win32")
             and "--self-test" not in sys.argv
             and "--studio" not in sys.argv
         ):
@@ -443,7 +443,7 @@ class App(Winter, Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.8.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.8.2\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 
@@ -1045,7 +1045,7 @@ if __name__ == "__main__":
             root.after(200, verify_web)
 
         root.after(200, verify_web)
-        root.after(15000, root.quit)
+        root.after(35000, root.quit)
         root.mainloop()
         assert getattr(app, "manual", None) == {"AL_LINKS"} and app.controls is None
         root.destroy()
