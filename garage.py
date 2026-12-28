@@ -10,7 +10,7 @@ class Garage:
         self.data = {
             "cars": {},
             "active": "",
-            "theme": "Красная",
+            "theme": "Зелёная",
             "large": False,
             "private": False,
         }

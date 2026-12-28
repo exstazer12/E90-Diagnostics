@@ -56,7 +56,7 @@ class App(Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.7.1")
+        root.title("E90 Diagnostics  /  v0.7.2")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -96,23 +96,66 @@ class App(Features, LightPanel):
         side = tk.Frame(root, bg=PANEL, width=220)
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
-        self.label(side, "E90", 32, RED, True).pack(anchor="w", padx=18, pady=(20, 0))
-        self.label(side, "DIAGNOSTICS  /  0.7.1", 11, MUTED).pack(
-            anchor="w", padx=18, pady=(0, 16)
+        brand = tk.Frame(side, bg=PANEL)
+        brand.pack(fill="x", padx=20, pady=(19, 20))
+        tk.Label(
+            brand, text="E90", fg="#ff394b", bg=PANEL, font=("Arial", 26, "bold italic")
+        ).pack(side="left")
+        self.label(brand, "  DIAGNOSTICS", 9, WHITE, True).pack(
+            side="left", pady=(9, 0)
+        )
+        self.label(side, "РАБОЧАЯ  ОБЛАСТЬ", 9, MUTED, True).pack(
+            anchor="w", padx=22, pady=(0, 8)
         )
         main = tk.Frame(root, bg=BG)
-        main.pack(fill="both", expand=True, padx=16, pady=12)
+        main.pack(fill="both", expand=True)
         top = tk.Frame(main, bg=BG)
-        top.pack(fill="x")
+        top.pack(fill="x", padx=22, pady=13)
+
+        def toggle_side(_=None):
+            if side.winfo_manager():
+                side.pack_forget()
+            else:
+                side.pack(side="left", fill="y", before=main)
+
+        self.toggle_side = toggle_side
+        root.bind("<Control-b>", toggle_side)
+        menu_button = self.action(top, "☰", toggle_side)
+        menu_button.config(padx=6)
         self.link_button = self.action(top, "Подключить", self.connection)
-        self.link_button.action_accent = True
         self.demo_button = self.action(top, "Демо", self.demo)
         self.usb_button = self.action(top, "Проверить кабель", self.scan)
-        self.action(top, "Журнал связи", self.show_journal)
+        for btn in (self.link_button, self.demo_button, self.usb_button):
+            btn.pack_configure(side="right")
+        connection_info = tk.Frame(top, bg=BG)
+        connection_info.pack(side="left", fill="x", expand=True, padx=7)
+        self.status = self.label(connection_info, "", 12, RED, True, BG)
+        self.status.config(wraplength=180, justify="left")
+        self.status.pack(anchor="w")
+        self.usb = self.label(connection_info, "USB • поиск порта…", 11, MUTED, bg=BG)
+        self.usb.config(wraplength=198, justify="left")
+        self.usb.pack(anchor="w")
+
+        def fit_status(event):
+            for label in (self.status, self.usb):
+                label.config(wraplength=max(100, event.width - 6))
+
+        connection_info.bind("<Configure>", fit_status)
+        tk.Frame(main, bg=LINE, height=1).pack(fill="x")
+        self.workspace = tk.Frame(main, bg=BG)
+        self.workspace.pack(fill="both", expand=True, padx=16, pady=(4, 16))
+        self.body = tk.Frame(self.workspace, bg=BG)
+        self.windows["body"] = self.body
+        self.body.pack(fill="both", expand=True)
+        tools = self.strip(self.body)
+        self.label(tools, "Диагностика", 23, WHITE, True, BG).pack(
+            side="left", padx=(0, 18)
+        )
+        self.action(tools, "Журнал связи", self.show_journal)
         self.update_info = None
         self.updating = self.checking = False
-        self.update_button = self.action(top, "Обновления", self.update_action)
-        self.update_label = self.label(main, "", 10, MUTED, bg=BG)
+        self.update_button = self.action(tools, "Обновления", self.update_action)
+        self.update_label = self.label(self.body, "", 10, MUTED, bg=BG)
         self.update_label.pack(anchor="w")
         if "--self-test" not in sys.argv:
             root.after(500, self.check_updates)
@@ -128,7 +171,18 @@ class App(Features, LightPanel):
             ("garage", "Мой гараж", self.garage_page),
             ("preferences", "Настройки", self.preferences),
         ]:
-            button = self.themed_button(side, title, fn, anchor="w")
+            icon = {
+                "overview": "⌂",
+                "body": "⌁",
+                "map": "▦",
+                "live": "◴",
+                "lights": "☼",
+                "garage": "▱",
+                "guide": "▤",
+                "preferences": "⚙",
+            }[key]
+            button = self.themed_button(side, icon + "    " + title, fn, anchor="w")
+            button.nav = True
             self.nav[key] = button
             button.pack(
                 side="bottom" if key == "preferences" else "top",
@@ -148,26 +202,18 @@ class App(Features, LightPanel):
                 x, y = i % 3 * n, i // 3 * n
                 self.cars[name] = tk_photo(
                     atlas.crop((x, y + n // 5, x + n, y + 5 * n // 6)).resize(
-                        (210, 133), Image.Resampling.LANCZOS
+                        (184, 116), Image.Resampling.LANCZOS
                     )
                 )
         with Image.open(asset_path("assets/car.png")) as original:
             from PIL import ImageOps
 
-            self.cars[None] = tk_photo(ImageOps.fit(original, (210, 133)))
-        self.pdf_button = self.action(top, "PDF", self.report_dialog)
-        self.status = self.label(main, "", 16, WHITE, True, BG)
-        self.status.pack(anchor="w", pady=(10, 4))
-        self.usb = self.label(main, "USB • поиск порта…", 11, MUTED, bg=BG)
-        self.usb.pack(anchor="w", pady=(0, 6))
-        self.identity = self.label(main, "", 11, WHITE, bg=BG)
-        self.identity.config(wraplength=590, justify="left")
-        self.identity.pack(anchor="w", pady=(0, 10))
-        self.workspace = tk.Frame(main, bg=BG)
-        self.workspace.pack(fill="both", expand=True)
-        self.body = tk.Frame(self.workspace, bg=BG)
-        self.windows["body"] = self.body
-        self.body.pack(fill="both", expand=True)
+            self.cars[None] = tk_photo(ImageOps.fit(original, (184, 116)))
+        self.pdf_button = self.action(tools, "PDF", self.report_dialog)
+        self.identity = self.label(self.body, "", 12, MUTED, bg=BG)
+        self.identity.pack(anchor="w", padx=14, pady=(0, 10))
+        with Image.open(asset_path("assets/e90-top.png")) as car:
+            self.plan = car.convert("RGBA")
         self.build_diagnostics_page()
         self.show_page("body")
         self.refresh()
@@ -360,7 +406,7 @@ class App(Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.7.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.7.2\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 
@@ -400,6 +446,9 @@ class App(Features, LightPanel):
         b.action_accent = base == RED
 
         def style(phase):
+            if getattr(b, "nav", False) and not phase:
+                self.paint(b)
+                return
             colors = PALETTES[self.settings["theme"]]
             bg = colors[3 if b.action_accent else 2]
             fg = colors[4]
@@ -482,7 +531,7 @@ class App(Features, LightPanel):
         active = self.controls is not None
         demo = self.state == "Демо"
         online = self.state == "Подключено"
-        caption = "ДЕМО  •  Автомобиль не подключён" if demo else self.state
+        caption = "ДЕМО  •  без связи" if demo else self.state
         if online:
             caption += "  •  ответ ЭБУ в " + time.strftime("%H:%M:%S")
         self.status.config(
@@ -849,7 +898,9 @@ class App(Features, LightPanel):
         return ""
 
     def search_selected_fault(self):
-        code = self.selected_code()
+        self.search_fault(self.selected_code())
+
+    def search_fault(self, code):
         if not code or self.diag_busy:
             return
         query = quote_plus(f"BMW E90 {code}")
@@ -930,6 +981,10 @@ def monitor(commands, events):
 if __name__ == "__main__":
     root = tk.Tk()
     app = App(root)
+    if "--studio" in sys.argv:
+        app.open_lights()
+        for lamp in ("AL_LINKS", "AL_RECHTS", "BEGRL_LINKS", "BEGRL_RECHTS"):
+            app.toggle_lamp(lamp)
     if "--self-test" in sys.argv:
         import importlib.util
 
@@ -940,6 +995,24 @@ if __name__ == "__main__":
                 assert sys.maxsize < 2**32 and importlib.util.find_spec("pydiabas")
             assert app.controls is None
             assert len(app.cars) == 10
+            from tempfile import TemporaryDirectory
+            from pathlib import Path
+            from garage import Garage
+
+            with TemporaryDirectory() as test_dir:
+                app.garage.path = Path(test_dir) / "garage.json"
+                app.preferences()
+                root.update_idletasks()
+                for name, palette in PALETTES.items():
+                    app.theme_switch.set(name)
+                    app.theme_switch.event_generate("<<ComboboxSelected>>")
+                    root.update()
+                    assert root.cget("bg") == palette[0]
+                    assert Garage(app.garage.path).data["theme"] == name
+                app.apply_settings.event_generate("<ButtonRelease-1>", x=2, y=2)
+                root.update()
+                assert not app.opened("preferences")
+                assert Garage(app.garage.path).data["theme"] == "Светлая"
             app.overview()
             app.show_page("body")
             app.state = "Подключено"
@@ -967,6 +1040,12 @@ if __name__ == "__main__":
             app.stop_preview()
             app.map_window()
             app.dashboard()
+            app.start_map()
+            assert app.start_button.cget("state") == "disabled"
+            app.stop_map()
+            root.after(450, root.quit)
+            root.mainloop()
+            assert app.start_button.cget("state") == "normal"
             app.begin_live()
             app.stop_live()
             assert app.points and app.trip_source == "demo"

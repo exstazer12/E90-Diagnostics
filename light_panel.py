@@ -4,6 +4,8 @@ import tkinter as tk
 
 
 import lighting as lights
+from features import PALETTES, tk_photo
+from PIL import Image
 
 
 class LightPanel:
@@ -11,30 +13,31 @@ class LightPanel:
         if self.opened("lights"):
             self.show_page("lights")
             return
-        win = self.window("lights", "Свет  /  BMW E90", "840x620")
-
-        self.light_info = self.info(win, "")
+        win = self.window("lights", "Студия света", "")
         bar = self.strip(win)
-        self.read_lights = self.action(bar, "Обновить состояние", self.request_lights)
-        self.action(bar, "Стоп", self.stop_preview)
+        self.read_lights = self.action(bar, "Обновить FRM", self.request_lights)
+        self.read_lights.pack_configure(side="right")
+        self.light_info = self.label(bar, "", 11, "#a4adbb", bg="#101216")
+        self.light_info.config(wraplength=470, justify="left")
+        self.light_info.pack(side="left", padx=4)
         self.effect = tk.StringVar(win, value=lights.EFFECTS[0])
         self.manual = None
-        tiles = self.strip(win)
-
-        def select(name):
-            self.effect.set(name)
-            self.run_preview()
-
-        for name in lights.EFFECTS:
-            self.action(tiles, name, lambda n=name: select(n))
-        self.diagram = tk.Canvas(win, bg="#11141b", height=365, highlightthickness=0)
+        self.diagram = tk.Canvas(win, highlightthickness=0)
         self.diagram.pack(fill="both", expand=True, padx=16, pady=8)
+        # Register handlers once, even when animations rebuild every canvas item.
+        self.light_actions = {}
+
+        def handle(event):
+            current = self.diagram.find_withtag("current")
+            action = self.light_actions.get(current[0]) if current else None
+            self.diagram.config(cursor="hand2" if action else "")
+            if action and event.type == tk.EventType.ButtonPress:
+                action()
+
+        self.diagram.bind("<Motion>", handle)
+        self.diagram.bind("<Button-1>", handle)
         self.diagram.bind("<Configure>", lambda _: self.render_lights())
         self.light_caption = self.info(win, "")
-        self.info(
-            win,
-            "Эффекты работают только на экране. Программа не переключает свет автомобиля.",
-        )
         self.effect_step = None
         self.effect_timer = None
         self.render_lights()
@@ -103,7 +106,7 @@ class LightPanel:
         if self.light_pending:
             header = "Определяю блок света…"
         elif not active:
-            header = "Без связи с автомобилем   /   Для идентификации FRM подключись в Windows."
+            header = "BMW E90   /   Эффекты только на экране"
         elif snap is None:
             header = "Нет ответа блока света. Проверь доступность группы D_KBM."
         else:
@@ -138,107 +141,238 @@ class LightPanel:
             if mode
             else snap.note
             if snap and active
-            else "Нажми на лампу или выбери эффект. Прочерк означает отсутствие данных."
+            else "Нажми на лампу или выбери сцену. Эффекты работают только на экране."
         )
         c = self.diagram
+        self.light_actions.clear()
         c.delete("all")
         w, h = c.winfo_width(), c.winfo_height()
-        if w < 150 or h < 150:
+        if w < 300 or h < 280:
             return
+        bg, panel, line, accent, ink, muted, card, selected = PALETTES[
+            self.settings["theme"]
+        ]
+        c.configure(bg=bg)
 
-        def text(x, y, label, color="#e7eaf0", size=11, anchor="center"):
-            return c.create_text(
-                x, y, text=label, fill=color, font=("Arial", size), anchor=anchor
-            )
-
-        x = w * 0.228
-        y = h / 2
-        text(x, 17, "ПЕРЕД", "#98a3b6", 10)
-        text(x, h - 16, "ЗАД", "#98a3b6", 10)
-
-        def poly(points, fill, edge):
-            c.create_polygon(
-                *[v for a, b in points for v in (x + a, y + b * (h - 70) / 300)],
+        def rect(x, y, r, b, fill, radius=8, outline=""):
+            d = min(radius, (b - y) / 2, (r - x) / 2)
+            return c.create_polygon(
+                x + d,
+                y,
+                r - d,
+                y,
+                r,
+                y,
+                r,
+                y + d,
+                r,
+                b - d,
+                r,
+                b,
+                r - d,
+                b,
+                x + d,
+                b,
+                x,
+                b,
+                x,
+                b - d,
+                x,
+                y + d,
+                x,
+                y,
                 fill=fill,
-                outline=edge,
-                width=2,
+                outline=outline,
                 smooth=True,
             )
 
-        poly(
-            [
-                (-86, -132),
-                (0, -158),
-                (86, -132),
-                (90, 85),
-                (78, 145),
-                (0, 150),
-                (-78, 145),
-                (-90, 85),
-            ],
-            "#252e3d",
-            "#68778a",
-        )
-        poly(
-            [(-74, -60), (0, -95), (74, -60), (60, 65), (0, 85), (-60, 65)],
-            "#101620",
-            "#48586e",
-        )
-        poly(
-            [(-58, -25), (0, -40), (58, -25), (56, 44), (0, 53), (-56, 44)],
-            "#293343",
-            "#48586e",
-        )
-        text(x, y, "E90", "#aab4c3", 16)
-        text(
-            w * 0.48,
-            24,
-            "ПРЕДПРОСМОТР" if mode else "ВЫХОДЫ FRM",
-            "#ffb550" if mode else "#a7b3c5",
+        def txt(x, y, t, col=ink, size=12, anchor="w", bold=False):
+            return c.create_text(
+                x,
+                y,
+                text=t,
+                fill=col,
+                font=("Arial", size, "bold" if bold else "normal"),
+                anchor=anchor,
+            )
+
+        def click(ids, fn):
+            for item in ids:
+                self.light_actions[item] = fn
+
+        c.config(cursor="")
+        split = int(w * 0.55)
+        bottom = h - 123
+        rect(1, 1, split, bottom, panel, 16, line)
+        rect(split + 14, 1, w - 1, bottom, card, 16, line)
+        for x in range(25, split - 5, 26):
+            c.create_line(x, 5, x, bottom - 5, fill=card)
+        for y in range(25, bottom - 5, 26):
+            c.create_line(5, y, split - 5, y, fill=card)
+        rect(18, 16, 58, 40, selected)
+        txt(38, 28, "E90", accent, 10, "center", True)
+        txt(
+            split - 18,
+            28,
+            f"{sum(values.values())} из {len(values)} включено"
+            if values
+            else "Нет данных",
+            muted,
             11,
-            "w",
+            "e",
         )
-        for side, xx in zip(lights.SIDES, (0.81, 0.93)):
-            text(w * xx, 24, "Левый" if side == "LINKS" else "Правый", "#a7b3c5", 10)
-        positions = [
-            (55, -125),
-            (32, -126),
-            (68, -104),
-            (52, -91),
-            (79, -78),
-            (79, 96),
-            (55, 126),
-            (30, 129),
+        scale = (bottom - 70) / 460
+        scale = min(scale, (split - 80) / 260)
+        size = (int(260 * scale), int(460 * scale))
+        if getattr(self, "plan_size", None) != size:
+            self.plan_image = tk_photo(self.plan.resize(size, Image.Resampling.LANCZOS))
+            self.plan_size = size
+        ox = (split - size[0]) / 2
+        oy = (bottom - size[1]) / 2 + 4
+        c.create_image(ox, oy, image=self.plan_image, anchor="nw")
+        txt(split / 2, bottom - 16, "Выбери лампу на схеме", muted, 11, "center")
+        start = split + 32
+        txt(start, 32, "Группы света", ink, 14, "w", True)
+        click(
+            [txt(w - 18, 32, "Выключить всё" if mode else "В демо", accent, 11, "e")],
+            self.clear_screen,
+        )
+        coords = [
+            (60, 40, 22, 12),
+            (82, 34, 13, 10),
+            (53, 57, 25, 6),
+            (51, 85, 15, 9),
+            (39, 65, 8, 18),
+            (42, 402, 9, 20),
+            (67, 425, 42, 12),
+            (100, 429, 16, 9),
         ]
         for i, (pattern, label) in enumerate(lights.OUTPUTS.items()):
-            line = 51 + i * (h - 65) / 8
-            c.create_line(w * 0.48, line - 3, w * 0.97, line - 3, fill="#30394a")
-            text(w * 0.48, line + 13, label, anchor="w")
-            for sign, side, xx in zip((-1, 1), lights.SIDES, (0.81, 0.93)):
-                state = values.get(pattern.format(side))
-                color = (
-                    ("#ffad32" if i in (4, 5) else "#ff4957" if i == 6 else "#e3f6ff")
-                    if state
-                    else "#485468"
-                )
-                cell = text(
-                    w * xx,
-                    line + 13,
-                    "—" if state is None else "Вкл" if state else "Выкл",
-                    color if state else "#97a3b5",
-                    10,
-                )
-                dx, dy = positions[i]
-                a, b = x + sign * dx, y + dy * (h - 70) / 300
+            dy = (bottom - 67) / 8
+            y = 52 + (i + 0.5) * dy
+            if i:
+                c.create_line(start, y - dy / 2, w - 18, y - dy / 2, fill=line)
+            txt(
+                start,
+                y,
+                label,
+                accent
+                if any(values.get(pattern.format(s)) for s in lights.SIDES)
+                else ink,
+                12,
+            )
+            for k, side in enumerate(lights.SIDES):
+                name = pattern.format(side)
+                state = values.get(name)
+                a, b, l, t = coords[i]
+                x = ox + (260 - a if k else a) * scale
+                z = oy + b * scale
+                l, t = max(3, l * scale / 2), max(2, t * scale / 2)
+                color = "#ff5362" if i == 6 else "#ffae43" if i in (4, 5) else "#eaffff"
                 if state:
-                    c.create_oval(
-                        a - 12, b - 12, a + 12, b + 12, outline=color, width=1
+                    rect(
+                        x - l - 2,
+                        z - t - 2,
+                        x + l + 2,
+                        z + t + 2,
+                        "#ac4650"
+                        if i == 6
+                        else "#996735"
+                        if i in (4, 5)
+                        else "#94b6bf",
+                        4,
                     )
-                lamp = c.create_oval(a - 8, b - 6, a + 8, b + 6, fill=color, outline="")
+                lamp = rect(
+                    x - l, z - t, x + l, z + t, color if state else "#273540", 3
+                )
+                dx = w - 69 + 35 * k
+                d = min(12, dy * 0.4)
+                box = rect(
+                    dx - 13,
+                    y - d,
+                    dx + 13,
+                    y + d,
+                    selected if state else line,
+                    6,
+                    accent if state else "",
+                )
+                letter = txt(dx, y, "ЛП"[k], accent if state else muted, 11, "center")
+                click([lamp, box, letter], lambda n=name: self.toggle_lamp(n))
+        txt(1, bottom + 34, "Световые сцены", ink, 15, "w", True)
+        running = self.effect_step is not None
+        txt(
+            202,
+            bottom + 34,
+            self.effect.get()
+            if running
+            else "Ручной режим"
+            if mode
+            else "Предпросмотр",
+            muted,
+            11,
+        )
+        if mode:
+            click(
+                [txt(w - 132, bottom + 34, "Сбросить", accent, 12, "e")],
+                self.stop_preview,
+            )
+        click(
+            [
+                rect(w - 112, bottom + 17, w, bottom + 51, accent),
+                txt(
+                    w - 56,
+                    bottom + 34,
+                    "■  Стоп" if running else "▷  Запустить",
+                    bg,
+                    12,
+                    "center",
+                    True,
+                ),
+            ],
+            self.stop_preview if running else self.run_preview,
+        )
+        for i, title in enumerate(lights.EFFECTS):
+            width = (w - 36) / 5
+            x = i * (width + 9)
+            ids = [
+                rect(
+                    x + 1,
+                    h - 60,
+                    x + width - 1,
+                    h - 1,
+                    card,
+                    10,
+                    accent if running and self.effect.get() == title else line,
+                ),
+                txt(x + width / 2, h - 17, title, accent, 11, "center"),
+            ]
+            for j in range(8):
+                pos = x + width * (0.12 + j * 0.096)
+                phase = (self.effect_step or 0) if title == self.effect.get() else 0
+                lit = (j - phase) % 8 in (
+                    (0, 7),
+                    (4, 5, 6, 7),
+                    (0, 1, 2),
+                    (5, 6, 7),
+                    (3, 4),
+                )[i]
+                ids.append(
+                    rect(
+                        pos,
+                        h - 44,
+                        pos + width * 0.075,
+                        h - 39,
+                        accent if lit else selected,
+                        2,
+                    )
+                )
+            click(ids, lambda title=title: self.play_scene(title))
 
-                for obj in (cell, lamp):
-                    c.tag_bind(
-                        obj,
-                        "<Button-1>",
-                        lambda _, name=pattern.format(side): self.toggle_lamp(name),
-                    )
+    def clear_screen(self):
+        self.stop_preview()
+        self.manual = set()
+        self.render_lights()
+
+    def play_scene(self, title):
+        self.effect.set(title)
+        self.run_preview()

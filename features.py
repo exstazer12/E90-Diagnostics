@@ -27,14 +27,14 @@ def tk_photo(image):
 
 PALETTES = {
     "Зелёная": (
-        "#0d1514",
-        "#162420",
-        "#243831",
-        "#51df99",
-        "#edfff9",
-        "#98b8aa",
-        "#101d1a",
-        "#245a46",
+        "#0b0e11",
+        "#101417",
+        "#20292f",
+        "#51e6a3",
+        "#edf1f3",
+        "#8b9b9f",
+        "#141a1e",
+        "#182b27",
     ),
     "Синяя": (
         "#0c1320",
@@ -125,7 +125,7 @@ class Features:
             win.place(x=0, y=0, relwidth=1, relheight=1)
             self.show_page(key)
         win.config(bg=BG)
-        self.label(win, title, 18, WHITE, True, BG).pack(
+        self.label(win, title, 25, WHITE, True, BG).pack(
             anchor="w", padx=16, pady=(14, 8)
         )
         win.after_idle(lambda: self.paint(win))
@@ -194,17 +194,36 @@ class Features:
                 opts["foreground"] = (
                     "#ffffff" if self.settings["theme"] == "Светлая" else "#101216"
                 )
+        if getattr(w, "nav", False):
+            opts.update(
+                background=palette[7 if w.action_accent else 1],
+                foreground=palette[3],
+                highlightbackground=palette[3 if w.action_accent else 1],
+                pady=12,
+                font=("Arial", 15 if self.settings["large"] else 13),
+            )
         if opts:
             w.config(**opts)
 
     def preferences(self):
         win = self.window("preferences", "Настройки", "485x310")
-        self.info(win, "Тема приложения")
+        self.info(win, "Тема приложения • сохраняется сразу")
         theme = tk.StringVar(win, value=self.settings["theme"])
         switch = ttk.Combobox(
             self.strip(win), textvariable=theme, values=list(PALETTES), state="readonly"
         )
         switch.pack(side="left")
+
+        def select_theme(_):
+            self.settings["theme"] = theme.get()
+            self.paint()
+            self.render_lights()
+            self.redraw_nodes()
+            self.plot()
+            self.garage.save()
+
+        switch.bind("<<ComboboxSelected>>", select_theme)
+        self.theme_switch = switch
         large = tk.BooleanVar(win, value=self.settings["large"])
         private = tk.BooleanVar(win, value=self.settings["private"])
         for label, var in [
@@ -258,9 +277,9 @@ class Features:
                 theme=theme.get(), large=large.get(), private=private.get()
             )
             self.garage.save()
-            for key in ("garage", "pdf", "details"):
-                if self.opened(key):
-                    self.windows[key].destroy()
+            for page in ("garage", "pdf", "details"):
+                if self.opened(page):
+                    self.windows[page].destroy()
             if private.get() and "/dev/" in self.usb.cget("text"):
                 self.usb.config(text="USB • последовательный порт найден")
             self.display_identity()
@@ -271,7 +290,7 @@ class Features:
             win.destroy()
             self.show_page("body")
 
-        self.action(self.strip(win), "Применить", apply)
+        self.apply_settings = self.action(self.strip(win), "Применить", apply)
 
     def display_identity(self):
         if not self.vehicle or self.state != "Подключено":
@@ -382,7 +401,7 @@ class Features:
         self.action(bar, "Добавить проверку", archive)
         load()
 
-    def guide(self):
+    def guide(self, row=None):
         win = self.window("guide", "Справочник OBD-II", "730x540")
         self.info(
             win, "Поиск по коду или описанию. Например, P0301, смесь или цилиндр."
@@ -418,7 +437,8 @@ class Features:
             )
 
         query.trace_add("write", search)
-        row = self.selected_row()
+        if row is None:
+            row = self.selected_row()
         query.set(handbook.generic(row) if row else "")
         entry.selection_range(0, "end")
 
@@ -440,8 +460,13 @@ class Features:
             else "Данные блока двигателя",
         )
         bar = self.strip(win)
-        self.action(bar, "Справочник", self.guide)
-        self.action(bar, "Искать онлайн", self.search_selected_fault)
+
+        def show_guide():
+            win.destroy()
+            self.guide(row)
+
+        self.action(bar, "Справочник", show_guide)
+        self.action(bar, "Искать онлайн", lambda: self.search_fault(fault_code(row)))
         if self.state == "Подключено":
 
             def request():
@@ -576,19 +601,15 @@ class Features:
 
     def redraw_nodes(self):
         self.render_lights()
+        self.update_diagnostics_buttons()
+        self.sync_start_button()
         if not self.opened("map"):
-            self.update_diagnostics_buttons()
             return
         demo = self.state == "Демо"
         self.map_info.config(
             text="ДЕМО  •  " + self.scenario
             if demo
             else "Опрос шести групп EDIABAS. Нет ответа также при отсутствии профиля или блока."
-        )
-        self.connect_button.config(
-            state="normal"
-            if self.state == "Подключено" and not self.diag_busy and not self.scan_event
-            else "disabled"
         )
         self.map_status.config(
             text=f"Проверено {len(self.nodes)} из {len(tm.MODULES)}"
@@ -672,6 +693,7 @@ class Features:
     def dashboard(self):
         if self.opened("live"):
             self.show_page("live")
+            self.plot()
             return
         win = self.window("live", "Параметры двигателя", "900x650")
 
@@ -831,6 +853,16 @@ class Features:
 
         step()
 
+    def sync_start_button(self):
+        if not self.opened("live"):
+            return
+        ready = self.state == "Подключено" or self.state == "Демо" and self.diag_report
+        self.start_button.config(
+            state="normal"
+            if ready and not self.live and not self.playback and not self.scan_event
+            else "disabled"
+        )
+
     def plot(self):
         if not self.opened("live") or not hasattr(self, "axes"):
             return
@@ -860,12 +892,7 @@ class Features:
         self.live_info.config(
             text=f"{source}    /    {mode}    /    Точек: {len(self.points)}"
         )
-        ready = self.state == "Подключено" or self.state == "Демо" and self.diag_report
-        self.start_button.config(
-            state="normal"
-            if ready and not self.live and not self.playback and not self.scan_event
-            else "disabled"
-        )
+        self.sync_start_button()
         for i, label in enumerate(self.metrics):
             v = self.points[-1][i + 1] if self.points else None
             label.config(
@@ -952,11 +979,12 @@ class Features:
         elif kind == "frame":
             if self.pending_frame is not None:
                 self.pending_frame.update(data)
-                self.frame_msg = (
-                    "Данные обновлены"
-                    if data
-                    else "Для этого кода стоп-кадр недоступен"
-                )
+                if self.opened("details") and self.detail_row is self.pending_frame:
+                    self.frame_msg = (
+                        "Данные обновлены"
+                        if data
+                        else "Для этого кода стоп-кадр недоступен"
+                    )
                 self.pending_frame = None
                 self.update_diagnostics_buttons()
                 self.fill_details()
