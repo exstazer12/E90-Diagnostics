@@ -12,10 +12,12 @@ from urllib.parse import quote_plus
 
 import ediabas_client as client
 import handbook
+import lighting
 import telemetry as tm
 import updater
 from ediabas_client import fault_code
 from features import PALETTES, Features
+from light_panel import LightPanel
 
 BG = "#101216"
 PANEL = "#1b1e24"
@@ -30,10 +32,12 @@ def asset_path(name):
     return os.path.join(base, name)
 
 
-class App(Features):
+class App(Features, LightPanel):
     def __init__(self, root):
         self.root = root
         self.init_features()
+        self.light_snapshot = None
+        self.light_pending = False
         self.state = "Не подключено"
         self.diag_busy = False
         self.diag_report = None
@@ -50,7 +54,7 @@ class App(Features):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.5.0")
+        root.title("E90 Diagnostics  /  v0.6.0")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -78,6 +82,7 @@ class App(Features):
         tools = tk.Menu(menubar, tearoff=0)
         for title, fn in [
             ("Справочник", self.guide),
+            ("Свет", self.open_lights),
             ("Мой гараж", self.garage_page),
             ("Внешний вид", self.preferences),
         ]:
@@ -90,7 +95,7 @@ class App(Features):
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         self.label(side, "E90", 32, RED, True).pack(anchor="w", padx=18, pady=(20, 0))
-        self.label(side, "DIAGNOSTICS  /  0.5.0", 11, MUTED).pack(
+        self.label(side, "DIAGNOSTICS  /  0.6.0", 11, MUTED).pack(
             anchor="w", padx=18, pady=(0, 16)
         )
         self.link_button = self.themed_button(
@@ -114,6 +119,7 @@ class App(Features):
             fill="x", padx=14, pady=4
         )
         for title, fn in [
+            ("Свет", self.open_lights),
             ("Мой гараж", self.garage_page),
             ("Внешний вид", self.preferences),
         ]:
@@ -285,7 +291,7 @@ class App(Features):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.5.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.6.0\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 
@@ -373,6 +379,9 @@ class App(Features):
         self.set_scenario(tm.SCENARIOS[0])
 
     def reset(self, state, message):
+        self.light_snapshot = None
+        self.light_pending = False
+        self.stop_preview()
         self.stop_map()
         self.scan_event = None
         self.nodes = {}
@@ -398,6 +407,7 @@ class App(Features):
         if self.last_state != self.state:
             self.last_state = self.state
             self.record(self.state)
+        self.render_lights()
         self.sync_update()
         active = self.controls is not None
         demo = self.state == "Демо"
@@ -517,6 +527,10 @@ class App(Features):
                     self.refresh()
             elif self.state in ("Отключение…", "Связь потеряна", "Нет ответа"):
                 continue
+            elif kind == "lights":
+                self.light_snapshot = data
+                self.light_pending = False
+                self.render_lights()
             elif self.features_event(kind, data):
                 continue
             elif kind == "reply":
@@ -531,6 +545,7 @@ class App(Features):
                 if data:
                     self.vehicle = data
                     self.display_identity()
+                    self.request_lights()
             elif kind in ("report", "read_error"):
                 self.diag_busy = False
                 if kind == "report":
@@ -795,6 +810,12 @@ def monitor(commands, events):
                     continue
                 if action == "stop":
                     break
+                if action == "lights":
+                    try:
+                        snapshot = lighting.probe(link[0])
+                    except Exception:
+                        snapshot = None
+                    events.put(("lights", snapshot))
                 if action == "live":
                     live = True
                 if action == "pause":
@@ -854,6 +875,10 @@ if __name__ == "__main__":
             app.fault_list.selection_set(0)
             app.details()
             app.guide()
+            app.open_lights()
+            app.run_preview()
+            assert app.effect_step == 0 and app.controls is None
+            app.stop_preview()
             app.map_window()
             app.dashboard()
             app.begin_live()

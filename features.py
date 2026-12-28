@@ -173,6 +173,7 @@ class Features:
             if private.get() and "/dev/" in self.usb.cget("text"):
                 self.usb.config(text="USB • последовательный порт найден")
             self.display_identity()
+            self.render_lights()
             self.redraw_nodes()
             self.root.minsize(1120, 760) if large.get() else self.root.minsize(900, 660)
             self.paint()
@@ -482,6 +483,7 @@ class Features:
         self.redraw_nodes()
 
     def redraw_nodes(self):
+        self.render_lights()
         if not self.opened("map"):
             self.update_diagnostics_buttons()
             return
