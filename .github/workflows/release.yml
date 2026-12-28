@@ -143,6 +143,9 @@ jobs:
     needs: [windows, macos, linux]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check release notes for this tag
+        run: test -s "releases/$GITHUB_REF_NAME.md"
       - uses: actions/download-artifact@v8.0.2
         with:
           path: release-assets
@@ -150,14 +153,5 @@ jobs:
       - uses: softprops/action-gh-release@v3.1.1
         with:
           fail_on_unmatched_files: true
-          body: |
-            Идентификация • VIN, серийный номер ЭБУ и номер детали BMW при поддержке профилем.
-            Журнал связи • события USB и ЭБУ с отметками времени, копирование отчёта без VIN.
-            Windows • Обе картинки мастера установки переведены в классический формат BMP для правильного отображения.
-            Проверка обновлений при запуске на Windows, Mac и Linux. После отключения от машины нажмите «Обновить». Программа проверит SHA-256 и откроет установщик или архив.
-            Python и Tcl/Tk входят во все сборки. Windows включает Visual C++ Runtime и PyDIABAS. В Linux используйте APT для системных зависимостей DEB. Для архива нужны glibc 2.35+ и графическая среда X11/XWayland.
-            Драйвер кабеля, EDIABAS и данные D_MOTOR устанавливаются отдельно. Программа автоматически проверяет стандартную папку EDIABAS.
-            Windows x86 • Чтение D_MOTOR (IDENT и FS_LESEN) через установленный INPA/EDIABAS и K+DCAN. Поиск выбранного кода в Google.
-            На автомобиле не проверено. Обе команды стирания отключены. Демо с шестью кодами доступно на всех системах. В Windows добавлены ручное подключение, проверка USB-COM и контроль ответа ЭБУ.
-            Установщик Windows не подписан. Возможны предупреждения SmartScreen и неизвестного издателя. Сборка macOS также не подписана.
+          body_path: releases/${{ github.ref_name }}.md
           files: release-assets/**/*
