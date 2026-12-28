@@ -28,7 +28,7 @@ class App:
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title('E90 Diagnostics  /  v0.4.3'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
+        root.title('E90 Diagnostics  /  v0.4.4'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
         try:
             self.icon=tk.PhotoImage(file=asset_path('assets/e90-diagnostics.png'))
             root.iconphoto(True,self.icon)
@@ -47,7 +47,7 @@ class App:
         side.pack(side='left',fill='y')
         side.pack_propagate(False)
         self.label(side,'E90',32,RED,True).pack(anchor='w',padx=18,pady=(20,0))
-        self.label(side,'DIAGNOSTICS  /  0.4.3',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
+        self.label(side,'DIAGNOSTICS  /  0.4.4',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
         self.link_button=self.themed_button(side,'Подключить',self.connection,base=RED,fg=WHITE)
         self.demo_button=self.themed_button(side,'Демо',self.demo)
         self.usb_button=self.themed_button(side,'Проверить кабель',self.scan)
@@ -73,7 +73,10 @@ class App:
         self.status=self.label(main,'',16,WHITE,True,BG)
         self.status.pack(anchor='w',pady=(10,4))
         self.usb=self.label(main,'USB • поиск порта…',11,MUTED,bg=BG)
-        self.usb.pack(anchor='w',pady=(0,12))
+        self.usb.pack(anchor='w',pady=(0,6))
+        self.identity=self.label(main,'',11,WHITE,bg=BG)
+        self.identity.config(wraplength=590,justify='left')
+        self.identity.pack(anchor='w',pady=(0,10))
         self.body=tk.Frame(main,bg=BG)
         self.body.pack(fill='both',expand=True)
         self.build_diagnostics_page()
@@ -181,7 +184,7 @@ class App:
         return tk.Label(parent,text=text,font=('Arial',size,'bold' if bold else 'normal'),fg=color,bg=bg,anchor='w')
     def about(self):
         from tkinter import messagebox
-        messagebox.showinfo('О программе','E90 Diagnostics v0.4.3\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
+        messagebox.showinfo('О программе','E90 Diagnostics v0.4.4\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
     def panel(self,parent): return tk.Frame(parent,bg=PANEL,highlightbackground=LINE,highlightthickness=1)
     def themed_button(self,parent,text,command,anchor='center',padx=14,pady=9,base=LINE,fg=WHITE,hover='#414650',pressed='#252932',font=('Arial',12)):
         b=tk.Label(parent,text=text,anchor=anchor,cursor='hand2',bg=base,fg=fg,font=font,padx=padx,pady=pady,highlightthickness=1,highlightbackground=LINE)
@@ -227,6 +230,8 @@ class App:
         self.refresh()
 
     def refresh(self):
+        if self.state!='Подключено':
+            self.identity.config(text='VIN  —     •     Серийный номер ЭБУ  —')
         if self.last_state!=self.state:
             self.last_state=self.state
             self.record(self.state)
@@ -308,7 +313,10 @@ class App:
                     self.diag_message='ЭБУ ответил. Нажми «Прочитать ошибки».'
                     self.refresh()
                 self.status.config(text='●  Подключено  •  ответ ЭБУ в '+time.strftime('%H:%M:%S'))
-                self.fault_detail.config(text=data)
+                if data:
+                    vin,serial,part=data
+                    self.identity.config(text=f'VIN  {vin}     •     Серийный номер ЭБУ  {serial}')
+                    self.fault_detail.config(text=f'Номер детали BMW  {part}')
             elif kind in ('report','read_error'):
                 self.diag_busy=False
                 if kind=='report':
@@ -406,11 +414,12 @@ def monitor(commands,events):
     error=''
     try:
         with client.engine_session() as link:
+            first=True
             while True:
                 ident=client.identify(link)
-                fields=[f'{k}: {v}' for row in ident for k,v in row.items()
-                        if k not in ('JOB_STATUS','JOBNAME','JOBSTATUS') and isinstance(v,(str,int,float))]
-                events.put(('reply','ЭБУ • '+'   '.join(fields[:3])[:85]))
+                identity=client.vehicle_identity(link,ident) if first else None
+                first=False
+                events.put(('reply',identity))
                 try:
                     action=commands.get(timeout=3)
                 except queue.Empty:

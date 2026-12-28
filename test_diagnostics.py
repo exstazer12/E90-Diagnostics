@@ -68,7 +68,7 @@ class DiagnosticsTests(unittest.TestCase):
         events = queue.Queue()
         commands = queue.Queue()
         commands.put('stop')
-        with patch.object(client, 'engine_session', return_value=nullcontext(None)), \
+        with patch.object(client, 'engine_session', return_value=nullcontext((None,None,{}))), \
                 patch.object(client, 'identify', return_value=[{'TYPE': 'DME'}]) as identify:
             monitor(commands, events)
             self.assertEqual(events.get_nowait()[0], 'reply')
@@ -80,7 +80,7 @@ class DiagnosticsTests(unittest.TestCase):
         from contextlib import nullcontext
         from main import monitor
         events = queue.Queue()
-        with patch.object(client, 'engine_session', return_value=nullcontext(None)), \
+        with patch.object(client, 'engine_session', return_value=nullcontext((None,None,{}))), \
                 patch.object(client, 'identify', side_effect=RuntimeError('IFH-0009')):
             monitor(queue.Queue(), events)
             kind, message = events.get_nowait()
@@ -104,3 +104,23 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertFalse(client.cable_status()[1])
             port.device = 'COM4'
             self.assertTrue(client.cable_status()[1])
+
+    def test_identity(self):
+        ecu = Mock()
+        jobs = {k:k for k in ('C_FG_LESEN','AIF_LESEN','SERIENNUMMER_LESEN')}
+        link = (None, ecu, jobs)
+        def result(row):
+            value = Mock(jobstatus='OKAY')
+            value.as_dicts.return_value = [{},row]
+            return value
+        ecu.job.side_effect = [result({'FG_NR':'AB12345'}),
+                               result({'AIF_FG_NR_LANG':'WBA1234567AB12345','AIF_SERIEN_NR':'TESTER'}),
+                               result({'SERIENNUMMER':'00034'})]
+        self.assertEqual(client.vehicle_identity(link,[{'ID_BMW_NR':'76543'}]),
+                         ('WBA1234567AB12345','00034','76543'))
+        ecu.job.side_effect = [result({'FG_NR':'AB12345'}),RuntimeError(),RuntimeError()]
+        vin, serial, _ = client.vehicle_identity(link,[{'AIF_SERIEN_NR':'TESTER'}])
+        self.assertIn('7 знаков',vin)
+        self.assertEqual(serial,'нет данных')
+        self.assertEqual(client.vehicle_identity((None,None,{}),[{'VIN':'WBA1234567AB12345','FG_NR':'AB99999'}])[0],
+                         'данные расходятся')

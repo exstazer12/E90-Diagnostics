@@ -155,3 +155,45 @@ def explain_error(error):
         if code in text.upper():
             return f'{code} • {hint}'
     return text[:200]
+
+
+def vehicle_identity(link, ident):
+    """Read identifiers once per session. AIF_SERIEN_NR identifies the tester."""
+    session, ecu, jobs = link
+
+    def optional(name):
+        if name not in jobs:
+            return []
+        try:
+            return _job_result_rows(ecu.job(session, jobs[name]))
+        except Exception:
+            return []
+
+    def values(rows, keys, pattern):
+        for row in rows:
+            for key in keys:
+                raw = row.get(key)
+                if type(raw) not in (str, int):
+                    continue
+                value = str(raw).strip().upper()
+                if re.fullmatch(pattern, value) and value.strip('0'):
+                    yield value
+
+    vin_keys = ('VIN', 'ID_VIN', 'FG_NR', 'FG_NR_LANG', 'ID_FG_NR', 'AIF_FG_NR_LANG', 'AIF_FG_NR')
+    pattern = r'[A-HJ-NPR-Z0-9]{17}|[A-HJ-NPR-Z0-9]{7}'
+    vins = set(values(ident, vin_keys, pattern))
+    for job in ('C_FG_LESEN', 'AIF_LESEN'):
+        if not any(len(v)==17 for v in vins):
+            vins.update(values(optional(job), vin_keys, pattern))
+    vin = max(vins, key=len, default='')
+    if any(not vin.endswith(candidate) for candidate in vins):
+        vin = 'данные расходятся'
+    elif len(vin)==7:
+        vin = '…'+vin+' (7 знаков)'
+    serial_keys = ('ID_SERIEN_NR', 'ID_SERIENNUMMER', 'SERIENNUMMER', 'SERIEN_NR')
+    serial_pattern = r'[0-9A-Z][0-9A-Z./_-]{0,39}'
+    serial = next(values(ident, serial_keys, serial_pattern), '')
+    if not serial:
+        serial = next(values(optional('SERIENNUMMER_LESEN'), serial_keys, serial_pattern), '')
+    part = next(values(ident, ('ID_BMW_NR',), serial_pattern), '')
+    return vin or 'нет данных', serial or 'нет данных', part or 'нет данных'
