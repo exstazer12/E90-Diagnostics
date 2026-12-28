@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 
 import certifi
 
-VERSION = '0.4.2'
+VERSION = '0.4.3'
 REPO = 'exstazer12/E90-Diagnostics'
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
 

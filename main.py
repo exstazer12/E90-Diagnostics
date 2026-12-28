@@ -1,4 +1,6 @@
 import tkinter as tk
+from collections import deque
+import re
 from tkinter import messagebox
 import time, os, sys, queue, threading, webbrowser
 from urllib.parse import quote_plus
@@ -18,11 +20,15 @@ class App:
         self.diag_busy = False
         self.diag_report = None
         self.diag_message = 'Нажми «Подключить» для связи с ЭБУ.' if os.name == 'nt' else 'Связь с ЭБУ доступна в Windows. Для примеров нажми «Демо».'
+        self.journal = deque(maxlen=100)
+        self.last_state = None
+        self.last_usb = None
+        self.journal_window = None
         self.events = queue.Queue()
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title('E90 Diagnostics  /  v0.4.2'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
+        root.title('E90 Diagnostics  /  v0.4.3'); root.geometry('1100x720'); root.minsize(900,620); root.configure(bg=BG)
         try:
             self.icon=tk.PhotoImage(file=asset_path('assets/e90-diagnostics.png'))
             root.iconphoto(True,self.icon)
@@ -41,7 +47,7 @@ class App:
         side.pack(side='left',fill='y')
         side.pack_propagate(False)
         self.label(side,'E90',32,RED,True).pack(anchor='w',padx=18,pady=(20,0))
-        self.label(side,'DIAGNOSTICS  /  0.4.2',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
+        self.label(side,'DIAGNOSTICS  /  0.4.3',11,MUTED).pack(anchor='w',padx=18,pady=(0,16))
         self.link_button=self.themed_button(side,'Подключить',self.connection,base=RED,fg=WHITE)
         self.demo_button=self.themed_button(side,'Демо',self.demo)
         self.usb_button=self.themed_button(side,'Проверить кабель',self.scan)
@@ -57,6 +63,7 @@ class App:
         self.update_label.pack(padx=14,pady=2)
         if '--self-test' not in sys.argv:
             root.after(500,self.check_updates)
+        self.themed_button(side,'Журнал связи',self.show_journal).pack(fill='x',padx=14,pady=4)
         self.next_scan=0
         self.photo=tk.PhotoImage(file=asset_path('assets/car.png'))
         tk.Label(side,image=self.photo,bg=PANEL,borderwidth=0).pack(side='bottom',fill='x')
@@ -72,6 +79,45 @@ class App:
         self.build_diagnostics_page()
         self.refresh()
         self.root.after(150,self.poll)
+
+    def record(self, text):
+        self.journal.append(time.strftime('%H:%M:%S')+'   '+text)
+        if self.journal_window and self.journal_window.winfo_exists():
+            self.fill_journal()
+
+    def journal_text(self):
+        return f'E90 Diagnostics {updater.VERSION} • {sys.platform}\n'+'\n'.join(self.journal)
+
+    def fill_journal(self):
+        box=self.journal_box
+        box.config(state='normal')
+        box.delete('1.0','end')
+        box.insert('end',self.journal_text())
+        box.see('end')
+        box.config(state='disabled')
+        self.copy_button.config(text='Копировать отчёт')
+
+    def copy_journal(self):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.journal_text())
+        self.copy_button.config(text='Скопировано ✓')
+
+    def show_journal(self):
+        if self.journal_window and self.journal_window.winfo_exists():
+            self.journal_window.deiconify()
+            self.journal_window.lift()
+            return
+        win=self.journal_window=tk.Toplevel(self.root)
+        win.title('Журнал связи')
+        win.configure(bg=BG)
+        win.geometry('630x430')
+        self.label(win,'Журнал связи',18,WHITE,True,BG).pack(anchor='w',padx=16,pady=12)
+        self.label(win,'Последние 100 событий • без VIN и серийных номеров',11,MUTED,bg=BG).pack(anchor='w',padx=16)
+        self.copy_button=self.themed_button(win,'Копировать отчёт',self.copy_journal)
+        self.copy_button.pack(side='bottom',pady=12)
+        self.journal_box=tk.Text(win,bg=PANEL,fg=WHITE,relief='flat',wrap='word',padx=10,pady=10)
+        self.journal_box.pack(fill='both',expand=True,padx=16,pady=(12,0))
+        self.fill_journal()
 
     def background_update(self,kind,operation):
         def worker():
@@ -135,7 +181,7 @@ class App:
         return tk.Label(parent,text=text,font=('Arial',size,'bold' if bold else 'normal'),fg=color,bg=bg,anchor='w')
     def about(self):
         from tkinter import messagebox
-        messagebox.showinfo('О программе','E90 Diagnostics v0.4.2\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
+        messagebox.showinfo('О программе','E90 Diagnostics v0.4.3\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.',parent=self.root)
     def panel(self,parent): return tk.Frame(parent,bg=PANEL,highlightbackground=LINE,highlightthickness=1)
     def themed_button(self,parent,text,command,anchor='center',padx=14,pady=9,base=LINE,fg=WHITE,hover='#414650',pressed='#252932',font=('Arial',12)):
         b=tk.Label(parent,text=text,anchor=anchor,cursor='hand2',bg=base,fg=fg,font=font,padx=padx,pady=pady,highlightthickness=1,highlightbackground=LINE)
@@ -181,6 +227,9 @@ class App:
         self.refresh()
 
     def refresh(self):
+        if self.last_state!=self.state:
+            self.last_state=self.state
+            self.record(self.state)
         self.sync_update()
         active=self.controls is not None
         demo=self.state=='Демо'
@@ -221,11 +270,25 @@ class App:
             self.scan()
         while not self.events.empty():
             kind,data=self.events.get_nowait()
+            if kind in ('end','read_error') and data:
+                code=re.search(r'\b(?:IFH|SYS|EDI|BIP)-[0-9]{4}\b',data.upper())
+                self.record('Ошибка связи • '+code.group() if code else 'Ошибка диагностики')
             if kind in ('checked','checked_error','downloaded','downloaded_error'):
                 if not self.update_result(kind,data): return
                 if kind.startswith('downloaded'): self.refresh()
             elif kind=='usb':
                 label,ok=data
+                if label!=self.last_usb:
+                    self.last_usb=label
+                    ports=', '.join(re.findall(r'\bCOM[0-9]{1,4}\b',label))
+                    summary='USB • адаптер не обнаружен'
+                    if 'не удалось' in label:
+                        summary='USB • ошибка проверки'
+                    elif 'не найден' not in label:
+                        summary='USB • порт обнаружен'
+                        if ok is True: summary+=' • совпадает с OBD.ini'
+                        if ok is False: summary+=' • проверь OBD.ini'
+                    self.record(summary+(' • '+ports if ports else ''))
                 self.usb.config(text=label,fg={True:'#70d69a',False:RED,None:MUTED}[ok])
                 self.usb_button.config(state='normal')
             elif kind=='end':
@@ -248,6 +311,9 @@ class App:
                 self.fault_detail.config(text=data)
             elif kind in ('report','read_error'):
                 self.diag_busy=False
+                if kind=='report':
+                    codes=', '.join(filter(None,map(fault_code,data['faults'])))
+                    self.record(f"Прочитано ошибок: {len(data['faults'])}"+(' • '+codes if codes else ''))
                 self.diag_report=data if kind=='report' else None
                 self.diag_message=f"Записей ошибок: {len(data['faults'])}" if kind=='report' else data
                 self.render_diagnostics_page()
@@ -373,6 +439,9 @@ if __name__=='__main__':
             if sys.platform == 'win32':
                 assert sys.maxsize < 2**32 and importlib.util.find_spec('pydiabas')
             assert app.controls is None
+            app.show_journal()
+            assert 'Не подключено' in app.journal_text()
+            app.journal_window.destroy()
             app.demo()
             assert app.state=='Демо' and len(app.fault_items)==6
             app.fault_list.selection_set(0)
