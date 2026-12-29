@@ -191,7 +191,7 @@ class NativeWinter:
     def dispatch(self, cmd, value=None):
         a = self.app
         s = a.settings
-        if not self.visible:
+        if not self.visible and cmd not in ("ready", "photos"):
             return
         if cmd == "photos":
             if not self.photos:
