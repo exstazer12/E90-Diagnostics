@@ -229,22 +229,27 @@ class WinterView:
             )
             im.putalpha(mask)
             self.image = tk_photo(im)
+            shade = Image.new("RGBA", self.size)
+            draw = ImageDraw.Draw(shade)
+            for lens in (
+                [(824, 449), (860, 455), (864, 497), (812, 490), (816, 465)],
+                [
+                    (1096, 498),
+                    (1120, 453),
+                    (1240, 443),
+                    (1279, 447),
+                    (1260, 475),
+                    (1227, 490),
+                ],
+            ):
+                draw.polygon(
+                    [(x * w / 1942, y * hh / 809) for x, y in lens],
+                    fill=(9, 25, 44, 173),
+                )
+            self.shade = tk_photo(shade)
         c.create_image(14, 58, image=self.image, anchor="nw", tags="landscape")
-        for cx, cy, rx, ry in (
-            (825, 471, 8, 11),
-            (850, 476, 10, 14),
-            (1157, 470, 18, 18),
-            (1204, 467, 21, 21),
-        ):
-            c.create_oval(
-                14 + (cx - rx) * w / 1942,
-                58 + (cy - ry) * hh / 809,
-                14 + (cx + rx) * w / 1942,
-                58 + (cy + ry) * hh / 809,
-                fill="#ffffff" if a.cable_present else "#344453",
-                outline="#aadeff" if a.cable_present else "#657485",
-                width=2,
-            )
+        if not a.cable_present:
+            c.create_image(14, 58, image=self.shade, anchor="nw", tags="landscape")
         x = 14 + w * 0.044
         y = 58 + hh * 0.49
         dark = "#102440"

@@ -39,7 +39,7 @@ jobs:
       - name: Install and launch the packaged Windows app
         run: |
           $dest = Join-Path $env:RUNNER_TEMP "E90Smoke"
-          $setup = Start-Process ./dist/windows-installer/E90Diagnostics-Setup-0.8.3.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
+          $setup = Start-Process ./dist/windows-installer/E90Diagnostics-Setup-0.8.4.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
           if ($setup.ExitCode) { throw "Setup failed" }
           $exe = Join-Path $dest "E90Diagnostics.exe"
           $entries = pyi-archive_viewer -l -r $exe | Out-String
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-installer
-          path: dist/windows-installer/E90Diagnostics-Setup-0.8.3.exe
+          path: dist/windows-installer/E90Diagnostics-Setup-0.8.4.exe
           if-no-files-found: error
 
   linux:
@@ -83,7 +83,7 @@ jobs:
           install -m 644 assets/icon-256.png dist/linux-root/usr/share/icons/hicolor/256x256/apps/e90-diagnostics.png
           cat > dist/linux-root/DEBIAN/control <<'EOF'
           Package: e90-diagnostics
-          Version: 0.8.3
+          Version: 0.8.4
           Section: utils
           Priority: optional
           Architecture: amd64
@@ -102,11 +102,11 @@ jobs:
           Terminal=false
           Categories=Utility;System;
           EOF
-          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.8.3-amd64.deb
+          dpkg-deb --build --root-owner-group dist/linux-root dist/E90Diagnostics-0.8.4-amd64.deb
           mkdir -p dist/linux-portable/E90Diagnostics
           install -m 755 dist/E90Diagnostics dist/linux-portable/E90Diagnostics/E90Diagnostics
           cp README.md dist/linux-portable/E90Diagnostics/README.md
-          tar -czf dist/E90Diagnostics-0.8.3-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
+          tar -czf dist/E90Diagnostics-0.8.4-Linux-x64.tar.gz -C dist/linux-portable E90Diagnostics
       - name: Install DEB and launch both Linux packages
         run: |
           sudo apt-get update
@@ -118,6 +118,6 @@ jobs:
         with:
           name: linux-installers
           path: |
-            dist/E90Diagnostics-0.8.3-amd64.deb
-            dist/E90Diagnostics-0.8.3-Linux-x64.tar.gz
+            dist/E90Diagnostics-0.8.4-amd64.deb
+            dist/E90Diagnostics-0.8.4-Linux-x64.tar.gz
           if-no-files-found: error
