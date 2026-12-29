@@ -54,12 +54,13 @@ class App(Winter, Features, LightPanel):
         self.journal = deque(maxlen=100)
         self.last_state = None
         self.last_usb = None
+        self.cable_present = False
         self.journal_window = None
         self.events = queue.Queue()
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.8.2")
+        root.title("E90 Diagnostics  /  v0.8.3")
         root.geometry("1160x790")
         root.minsize(940, 680)
         root.configure(bg=BG)
@@ -443,7 +444,7 @@ class App(Winter, Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.8.2\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.8.3\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
             parent=self.root,
         )
 
@@ -524,7 +525,7 @@ class App(Winter, Features, LightPanel):
             try:
                 result = client.cable_status()
             except Exception:
-                result = ("USB • не удалось проверить порты и OBD.ini", False)
+                result = ("USB • не удалось проверить порты и OBD.ini", False, False)
             self.events.put(("usb", result))
 
         threading.Thread(target=check, daemon=True).start()
@@ -652,14 +653,14 @@ class App(Winter, Features, LightPanel):
                 if kind.startswith("downloaded"):
                     self.refresh()
             elif kind == "usb":
-                label, ok = data
+                label, ok, self.cable_present = data
                 if label != self.last_usb:
                     self.last_usb = label
                     ports = ", ".join(re.findall(r"\bCOM[0-9]{1,4}\b", label))
                     summary = "USB • адаптер не обнаружен"
                     if "не удалось" in label:
                         summary = "USB • ошибка проверки"
-                    elif "не найден" not in label:
+                    elif self.cable_present:
                         summary = "USB • порт обнаружен"
                         if ok is True:
                             summary += " • совпадает с OBD.ini"

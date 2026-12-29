@@ -97,13 +97,17 @@ class DiagnosticsTests(unittest.TestCase):
             system.name = 'nt'
             system.environ = {}
             ports.comports.return_value = []
-            self.assertFalse(client.cable_status()[1])
+            self.assertEqual(client.cable_status()[1:], (False, False))
             port = Mock(vid=1027, device='COM5')
             ports.comports.return_value = [port]
             self.assertIn('COM4', client.cable_status()[0])
-            self.assertFalse(client.cable_status()[1])
+            self.assertEqual(client.cable_status()[1:], (False, True))
             port.device = 'COM4'
-            self.assertTrue(client.cable_status()[1])
+            self.assertEqual(client.cable_status()[1:], (True, True))
+            system.name = 'posix'
+            self.assertEqual(client.cable_status()[1:], (None, True))
+            ports.comports.return_value = [Mock(vid=None, hwid='Bluetooth')]
+            self.assertFalse(client.cable_status()[2])
 
     def test_identity(self):
         ecu = Mock()

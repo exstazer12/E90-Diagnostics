@@ -122,6 +122,7 @@ class NativeWinter:
             demo=demo,
             state=a.state,
             usb=a.usb.cget("text"),
+            cable=a.cable_present,
             identity=a.identity.cget("text"),
             message=a.diag_message,
             report=a.diag_report is not None,

@@ -123,9 +123,14 @@ def clear_engine_faults(code: int | None = None) -> dict:
 
 def cable_status():
     from serial.tools.list_ports import comports
+    ports = [p for p in comports() if p.vid is not None or 'FTDIBUS' in p.hwid.upper()]
+    label, match = _describe_ports(ports)
+    return label, match, bool(ports)
+
+
+def _describe_ports(ports):
     from configparser import ConfigParser
     from pathlib import Path
-    ports = [p for p in comports() if p.vid is not None or 'FTDIBUS' in p.hwid.upper()]
     if os.name != 'nt':
         devices = ', '.join(p.device for p in ports)
         return ('USB • ' + devices + ' • тип кабеля не подтверждён', None) if devices else ('USB • последовательный адаптер не найден', False)

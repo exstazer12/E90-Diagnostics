@@ -4,7 +4,7 @@
 
 Русскоязычная диагностика BMW E90. Посмотри, как меняются показания двигателя, открой карточку ошибки и сохрани проверку для мастера. Для знакомства с программой достаточно ноутбука.
 
-**[Скачать 0.8.2](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.8.2)** · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение) · [Все изменения](releases/v0.8.2.md)
+**[Скачать 0.8.3](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.8.3)** · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение) · [Все изменения](releases/v0.8.3.md)
 
 <br clear="all">
 
@@ -16,10 +16,10 @@
 
 | Система | Загрузка | Что доступно |
 | --- | --- | --- |
-| Windows с EDIABAS | [Установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-Setup-0.8.2.exe) | Зимний обзор, демо, определение порта, чтение поддерживаемых блоков |
-| Mac с Apple Silicon | [Образ DMG](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-macOS-arm64.dmg) | Интерфейс Winter Studio на WebKit, демо, USB, записи, отчёты |
-| Ubuntu или Debian x64 | [Пакет DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-amd64.deb) | Зимний обзор, демо, USB, записи, отчёты |
-| Другие Linux x64 | [Архив TAR.GZ](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-Linux-x64.tar.gz) | Те же возможности в переносимой сборке |
+| Windows с EDIABAS | [Установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-Setup-0.8.3.exe) | Зимний обзор, демо, определение порта, чтение поддерживаемых блоков |
+| Mac с Apple Silicon | [Образ DMG](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-macOS-arm64.dmg) | Интерфейс Winter Studio на WebKit, демо, USB, записи, отчёты |
+| Ubuntu или Debian x64 | [Пакет DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-amd64.deb) | Зимний обзор, демо, USB, записи, отчёты |
+| Другие Linux x64 | [Архив TAR.GZ](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-Linux-x64.tar.gz) | Те же возможности в переносимой сборке |
 
 Python и библиотеки интерфейса уже внутри. Выбери один способ установки. Сборки Windows и macOS без сертификата издателя. При предупреждении SmartScreen или Gatekeeper проверь источник файла. Не отключай системную защиту.
 
@@ -119,11 +119,11 @@ Python и библиотеки интерфейса уже внутри. Выб�
 
 ## Windows
 
-[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-Setup-0.8.2.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
+[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-Setup-0.8.3.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
 
 ```powershell
-$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.8.2.exe'
-Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-Setup-0.8.2.exe' -OutFile $file -ErrorAction Stop
+$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.8.3.exe'
+Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-Setup-0.8.3.exe' -OutFile $file -ErrorAction Stop
 Start-Process -FilePath $file -Wait
 ```
 
@@ -131,13 +131,13 @@ Start-Process -FilePath $file -Wait
 
 ## Mac
 
-[Скачать DMG для Apple Silicon](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-macOS-arm64.dmg). Открой образ и перетащи E90 Diagnostics в Applications. Или нажми **⌘ + пробел**, введи «Терминал» и вставь блок целиком. Команды сохранят программу в личной папке приложений и не заменят существующую копию.
+[Скачать DMG для Apple Silicon](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-macOS-arm64.dmg). Открой образ и перетащи E90 Diagnostics в Applications. Или нажми **⌘ + пробел**, введи «Терминал» и вставь блок целиком. Команды сохранят программу в личной папке приложений и не заменят существующую копию.
 
 ```bash
 (
   set -e
   work=$(mktemp -d)
-  curl -fL 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-macOS-arm64.dmg' -o "$work/E90.dmg"
+  curl -fL 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-macOS-arm64.dmg' -o "$work/E90.dmg"
   hdiutil attach "$work/E90.dmg" -readonly -nobrowse -mountpoint "$work/disk"
   trap 'hdiutil detach "$work/disk"' EXIT
   mkdir -p "$HOME/Applications"
@@ -161,20 +161,20 @@ Start-Process -FilePath $file -Wait
 
 В графической сессии X11 или XWayland открой терминал сочетанием **Ctrl + Alt + T**. Выбери один вариант для x86-64 с glibc 2.35 или новее.
 
-**Ubuntu 22.04+ или Debian 12+** • [Скачать DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-amd64.deb). APT установит системные зависимости. При вводе пароля символы могут не отображаться.
+**Ubuntu 22.04+ или Debian 12+** • [Скачать DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-amd64.deb). APT установит системные зависимости. При вводе пароля символы могут не отображаться.
 
 ```bash
-curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-amd64.deb &&
-sudo apt install ./E90Diagnostics-0.8.2-amd64.deb &&
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-amd64.deb &&
+sudo apt install ./E90Diagnostics-0.8.3-amd64.deb &&
 e90-diagnostics
 ```
 
-**Другие дистрибутивы** • [Скачать архив](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-Linux-x64.tar.gz). Нужны zlib, X11, Xext, Xrender, Xft, Xss, Fontconfig и DejaVu Sans для PDF.
+**Другие дистрибутивы** • [Скачать архив](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-Linux-x64.tar.gz). Нужны zlib, X11, Xext, Xrender, Xft, Xss, Fontconfig и DejaVu Sans для PDF.
 
 ```bash
-mkdir -p "$HOME/E90-0.8.2" && cd "$HOME/E90-0.8.2" &&
-curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.2/E90Diagnostics-0.8.2-Linux-x64.tar.gz &&
-tar -xzf E90Diagnostics-0.8.2-Linux-x64.tar.gz &&
+mkdir -p "$HOME/E90-0.8.3" && cd "$HOME/E90-0.8.3" &&
+curl -fLO https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.3/E90Diagnostics-0.8.3-Linux-x64.tar.gz &&
+tar -xzf E90Diagnostics-0.8.3-Linux-x64.tar.gz &&
 ./E90Diagnostics/E90Diagnostics
 ```
 
@@ -183,6 +183,8 @@ tar -xzf E90Diagnostics-0.8.2-Linux-x64.tar.gz &&
 Приложение Linux работает в режиме демо. Для возможной диагностики на x64 установи [VirtualBox](https://www.virtualbox.org/wiki/Linux_Downloads) и [Windows 11 x64](https://www.microsoft.com/software-download/windows11) с действующей лицензией. Включи USB-контроллер виртуальной машины. В запущенной Windows выбери **Устройства → USB → адаптер кабеля** в меню VirtualBox. Если устройство недоступно, проверь членство пользователя Linux в группе vboxusers и права доступа к USB. Внутри Windows установи EXE и проверь COM-порт. Такой вариант на автомобиле не проверялся.
 
 ## Подключение
+
+**Фары в обзоре** загораются, когда система видит последовательный USB-адаптер, и гаснут при его отключении. Проверка повторяется каждые три секунды. Другой USB-адаптер тоже может включить индикатор. Для связи с машиной проверь порт и нажми «Подключить».
 
 1. Нужен USB-кабель K+DCAN. В Windows открой **Диспетчер устройств → Порты (COM и LPT)**. Посмотри, какой порт появляется при подключении кабеля. Например, COM3. Если он не появился, проверь драйвер именно своего чипа — [FTDI VCP](https://ftdichip.com/drivers/vcp-drivers/) или [WCH CH340/CH341](https://www.wch-ic.com/downloads/CH341SER_EXE.html). Не устанавливай оба наугад.
 2. Нужна собственная настроенная установка BMW EDIABAS с 32-битной API32.DLL, EDIABAS.INI, OBD.INI, группой D_MOTOR и соответствующими данными двигателя. [Портал BMW](https://bmwtechinfo.bmwgroup.com/tisUI/) содержит сведения о диагностическом ПО. Публичных официальных прямых ссылок на эти отдельные файлы подтвердить не удалось. Не скачивай разрозненные DLL. INPA для запуска программы не требуется.
@@ -207,7 +209,7 @@ Python 3.12 с Tkinter, в Windows x86. Для запуска Winter Studio из
 Windows и Linux проверяются в GitHub Actions. Для проверки Mac локально нужны Python 3.12 с Tkinter и доверенный локальный тег. Скрипт создаёт временное окружение, запускает тесты, собирает образ и проверяет запуск из него. Готовый образ остаётся в `dist`. Фоновый агент не устанавливается.
 
 ```bash
-./packaging/release-mac.sh v0.8.2
+./packaging/release-mac.sh v0.8.3
 ```
 
 Для нового релиза подготовь `releases/vX.Y.Z.md`, отправь тег в GitHub и запусти скрипт с этим тегом и флагом `--publish`. Нужен авторизованный GitHub CLI. Скрипт дождётся успешной проверки Windows и Linux, получит файлы того же коммита и опубликует все четыре пакета. Без флага публикации нет.

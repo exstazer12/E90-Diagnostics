@@ -230,6 +230,21 @@ class WinterView:
             im.putalpha(mask)
             self.image = tk_photo(im)
         c.create_image(14, 58, image=self.image, anchor="nw", tags="landscape")
+        for cx, cy, rx, ry in (
+            (825, 471, 8, 11),
+            (850, 476, 10, 14),
+            (1157, 470, 18, 18),
+            (1204, 467, 21, 21),
+        ):
+            c.create_oval(
+                14 + (cx - rx) * w / 1942,
+                58 + (cy - ry) * hh / 809,
+                14 + (cx + rx) * w / 1942,
+                58 + (cy + ry) * hh / 809,
+                fill="#ffffff" if a.cable_present else "#344453",
+                outline="#aadeff" if a.cable_present else "#657485",
+                width=2,
+            )
         x = 14 + w * 0.044
         y = 58 + hh * 0.49
         dark = "#102440"
