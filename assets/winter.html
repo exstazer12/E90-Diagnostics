@@ -59,6 +59,47 @@ dialog{overscroll-behavior:contain}
 <p>Каталог установленной INPA. Наличие профиля не подтверждает наличие блока в автомобиле. Для отдельного чтения закрой INPA и заверши другие сеансы связи.</p>
 <input id="filter90" placeholder="Поиск по названию или коду блока" oninput="list90()">
 <label><input type="checkbox" id="prg18" onchange="list90()"> Только с файлом PRG</label><p>Два чтения ошибок одного блока сравниваются в текущем сеансе. При смене машины очисти сравнения.</p><button onclick="send(&quot;reset20&quot;)">Очистить сравнения в программе</button><p id="count90"></p><pre id="result90"></pre><div id="rows90"></div></dialog>
+<style>
+#scan22{--ice:#65dcff;color:#edf6ff;background:#0a1422;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(245px,1fr);border-radius:24px;overflow:hidden;margin:0 0 18px;box-shadow:0 12px 30px #06142621;border:1px solid #789bc332}
+#scan22 .bay{position:relative;overflow:hidden;isolation:isolate;min-height:360px;background:radial-gradient(ellipse at 48% 47%,#204661,#0c1d30 61%,#081322)}
+#scan22 .bay:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#91dbff0a 1px,transparent 1px),linear-gradient(90deg,#91dbff0a 1px,transparent 1px);background-size:22px 22px}
+#scan22 .bay>svg{position:absolute;width:100%;height:100%;inset:0;fill:none;stroke:none;overflow:hidden}
+#scan22 .lens{transform-origin:0 0;transition:transform 1.05s cubic-bezier(.22,.74,.15,1)}
+#scan22 .shell{transition:opacity .8s;opacity:.97}
+#scan22 .inside{opacity:.08;transition:opacity .7s}
+#scan22 .zoom .shell{opacity:.14}
+#scan22 .zoom .inside{opacity:1}
+#scan22 .part{opacity:.58;transition:opacity .5s}
+#scan22 .part.hot{opacity:1;filter:drop-shadow(0 0 4px #46dbffbb)}
+#scan22 .reticle{stroke:var(--ice);stroke-width:1.6;transition:opacity .45s}
+#scan22 .beam{animation:sweep22 2s ease-in-out infinite alternate}
+@keyframes sweep22{from{transform:translateY(-56px)}to{transform:translateY(56px)}}
+#scan22 .caption{position:absolute;bottom:0;left:0;right:0;padding:40px 20px 18px;background:linear-gradient(transparent,#071320ed);pointer-events:none}
+#scan22 .caption b{font-size:clamp(18px,2.1vw,26px);display:block;letter-spacing:-.03em}
+#scan22 .caption small,#scan22 .label22{color:var(--ice);font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
+#scan22 .label22{position:absolute;top:17px;left:18px;padding:7px 10px;background:#091729da;border:1px solid #b2d8ff27;border-radius:9px}
+#scan22 .panel22{padding:18px;min-width:0;background:linear-gradient(145deg,#132439,#0a1422)}
+#scan22 .head22{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
+#scan22 .bar22{height:3px;background:#ffffff16;border-radius:6px;overflow:hidden;margin:13px 0}
+#scan22 .bar22 div{background:linear-gradient(90deg,#2c80ff,#73ecff);height:100%;transition:width .5s}
+#scan22 .partBtn{display:flex;justify-content:flex-start;gap:9px;text-align:left;width:100%;padding:8px;border-radius:11px;border:1px solid transparent;min-height:45px}
+#scan22 .partBtn i{font:12px Consolas,monospace;color:#96aec6;width:18px}
+#scan22 .partBtn span{min-width:0;flex:1;font-size:13px;font-weight:600}
+#scan22 .partBtn small{display:block;color:#9eb3c9;font-weight:400;font-size:11px;overflow-wrap:anywhere}
+#scan22 .partBtn em{font-size:13px;font-style:normal}
+#scan22 .partBtn.on{color:#97eeff;border-color:#50ccfc62;background:#28acff1c}
+#scan22 .partBtn.on small{color:#72defe}
+#scan22 .partBtn.ok em{color:#50deb2}
+#scan22 .partBtn.warn em{color:#ffb15d}
+#scan22 .tools22{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+#scan22 .tools22 button{border:1px solid #ffffff24;color:#c4def5;font-size:12px;padding:9px 11px;border-radius:10px;flex:auto}
+#scan22 .tools22 button:first-child{background:#176adb;border-color:transparent;color:white}
+#scan22 .tools22 button:disabled{opacity:.45}
+#scan22.still *{animation:none!important;transition:none!important}
+@media(max-width:780px){#scan22{grid-template-columns:1fr}#scan22 .bay{min-height:305px}#scan22 .parts22{display:grid;grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){#scan22 *{animation:none!important;transition:none!important}}
+</style>
+
 <script>
 function list90(){
  let q=$('filter90').value.toLowerCase().trim(),h='',n=0,r=0,group=''
@@ -107,7 +148,7 @@ const icon=n=>'<svg viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>',pages=['
 let page=0,flakes=!reduce,dark=false,step=0,scan=0,scanning=false,timer,scene=0,frame,selected=-1
 function popup(title,body){$('modal').innerHTML='<div class="row"><h2>'+title+'</h2><button class="round" onclick="modal.close()">'+icon(15)+'</button></div><p>'+body+'</p>';$('modal').showModal()}
 function row(n,t,d,fn){return '<button onclick="'+fn+'"><span class="badge">'+icon(n)+'</span><span><b>'+t+'</b><p>'+d+'</p></span>'+icon(14)+'</button>'}
-function go(i){freeze18=null;idx18=null;send("page",i);
+function go(i){scanRoot22=null;freeze18=null;idx18=null;send("page",i);
  page=i;clearInterval(timer);cancelAnimationFrame(frame);scene=0;selected=-1
  $('title').textContent=pages[i];$('side').innerHTML='<div class="brand"><b>E90</b><span>Diagnostics</span></div><div class="label">АВТОМОБИЛЬ</div>'+[0,1,2,8,3,7,4,5,6].map(k=>{let v=pages[k];return '<button aria-label="'+v+'" class="'+(k==i?'active ':'')+(k==6?'push':'')+'" onclick="go('+k+')">'+icon(k===7?10:k===8?11:k)+'<span>'+v+'</span></button>'}).join('')
  $('view').innerHTML='<section id="content" class="page"></section>';render();scrollTo(0,0)}
@@ -222,14 +263,97 @@ function paint19(){
 }
 function open19(){$('filter90').value='GS19';open90()}
 
-function render(){let content=$("content");
+const modules22=[
+ ['DME','Двигатель',130,102,2.04,-14],
+ ['EGS','Автоматическая коробка',130,191,2.45,14],
+ ['DSC','ABS / DSC',67,132,3.8,-10],
+ ['KOMBI','Приборная панель',89,164,3.45,0],
+ ['MRS','Система подушек',130,232,3.3,12],
+ ['IHKA','Климат-контроль',132,147,3.9,0]
+]
+let focus22=-1,motion22=!reduce,scanRoot22,old22=null
+function chassis22(){
+ const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+ const bolts=(x,y,n,gap)=>repeat(n,i=>'<circle cx="'+x+'" cy="'+(y+i*gap)+'" r="1.55" fill="#dbeaf3" stroke="#263b51" stroke-width=".7"/>')
+ const wheel='<rect x="-13" y="-27" width="26" height="54" rx="6" fill="#091523" stroke="#54718c"/>'+repeat(9,i=>'<path d="M-11 '+(i*5-20)+'l10 3 12-4" stroke="#30455b" stroke-width="1.2"/>')
+ return `<svg viewBox="0 0 390 400" aria-label="Схема автомобиля, вид сверху">
+ <defs>
+ <linearGradient id="alloy22"><stop stop-color="#455773"/><stop offset=".3" stop-color="#c5d6e5"/><stop offset=".55" stop-color="#879fba"/><stop offset="1" stop-color="#34445a"/></linearGradient>
+ <linearGradient id="case22" x2="0" y2="1"><stop stop-color="#7395b5"/><stop offset="1" stop-color="#20354b"/></linearGradient>
+ <linearGradient id="glow22"><stop stop-color="#71eeff" stop-opacity="0"/><stop offset=".5" stop-color="#71eeff"/><stop offset="1" stop-color="#71eeff" stop-opacity="0"/></linearGradient>
+ </defs>
+ <g class="lens">
+ <g class="inside" stroke-linejoin="round">
+ <path d="M51 53Q130 16 209 53L216 385Q210 443 130 438Q50 443 44 385Z" fill="#102133" stroke="#6686a4" stroke-width="2"/>
+ <g stroke="#86adca" opacity=".7"><path d="M52 93H208M52 364H208M130 198V367" stroke-width="9"/><path d="M52 93H208M52 364H208M130 198V367" stroke="#162b40" stroke-width="4"/></g>
+ ${[46,214].map(x=>[94,365].map(y=>'<g transform="translate('+x+' '+y+')">'+wheel+'</g>').join('')).join('')}
+ <g stroke="#6b9ebd" stroke-width="1.4"><path d="M67 130L44 106M67 130L52 204V345L46 362M67 130L206 117L214 94M67 130L198 184V344L214 365"/><path d="M65 68V42H194V74M63 384H194M130 361L79 380M130 361L181 380"/></g>
+ ${[66,150].map(x=>'<g transform="translate('+x+' 202)" stroke="#597590" fill="#1e334a"><rect width="44" height="75" rx="13"/><rect x="4" y="46" width="36" height="21" rx="6"/><path d="M9 10V40M35 10V40"/></g>').join('')}
+ <rect x="64" y="294" width="132" height="44" rx="12" stroke="#526982" fill="#20354b"/>
+ <path d="M111 363l9-13h20l9 13-9 13h-20Z" fill="url(#alloy22)"/>
+ <g class="part" fill="url(#alloy22)" stroke="#243449" stroke-width=".8">
+ <rect x="97" y="64" width="66" height="73" rx="8"/><rect x="111" y="58" width="37" height="80" rx="5" fill="#122133" stroke="#97b1cb"/>
+ ${repeat(6,i=>'<path d="M111 '+(68+i*11)+' h-11q-10 0-10 9h8q0-3 5-3h8Z"/><rect x="151" y="'+(67+i*11)+'" width="12" height="6" rx="2"/>')}
+ <rect x="117" y="65" width="5" height="65" rx="2"/><rect x="125" y="65" width="2" height="65"/><circle cx="138" cy="75" r="5" fill="#52627a" stroke="#a2c9e6"/>
+ ${bolts(141,90,6,7)}<path d="M130 58V49H83V75" stroke="#54728c" stroke-width="6" fill="none"/></g>
+ <g class="part" stroke="#20344a" stroke-width="1" fill="url(#alloy22)"><path d="M107 166L115 157H145L153 166L149 194L140 214H120L111 194Z"/>
+ ${repeat(6,i=>'<rect x="'+(111+i)+'" y="'+(168+i*6)+'" width="'+(38-2*i)+'" height="3" rx="1"/>')}<rect x="124" y="209" width="12" height="10" rx="2"/>${bolts(114,167,4,8)}</g>
+ <g class="part" fill="url(#alloy22)" stroke="#172c41" stroke-width=".7"><rect x="52" y="119" width="30" height="26" rx="3"/><circle cx="67" cy="131" r="9" fill="#142435"/><circle cx="67" cy="131" r="6"/>${bolts(55,123,3,7)}${bolts(79,123,3,7)}</g>
+ <g class="part" fill="#112639" stroke="#b0d1ea" stroke-width=".8"><rect x="67" y="154" width="44" height="20" rx="6"/>${[79,99].map(x=>'<circle cx="'+x+'" cy="164" r="7"/><path stroke="#ff9952" d="M'+x+' 164l-3 -4"/>').join('')}</g>
+ <g class="part" stroke="#b1def5" stroke-width=".8"><rect x="117" y="222" width="26" height="20" rx="3" fill="url(#case22)"/><rect x="121" y="238" width="18" height="5" fill="#fabc59"/>${bolts(120,225,2,9)}${bolts(140,225,2,9)}<path d="M125 231h10m-5-5v10"/></g>
+ <g class="part" fill="url(#case22)" stroke="#c0d5e5" stroke-width=".6"><rect x="110" y="138" width="44" height="18" rx="3"/>${[120,144].map(x=>'<circle cx="'+x+'" cy="147" r="6"/>'+repeat(6,i=>'<path transform="rotate('+i*60+' '+x+' 147)" d="M'+x+' 147q-2-3 0-5l1 3Z"/>')).join('')}</g>
+ </g><image class="shell" href="e90-top.png" x="0" y="0" width="260" height="460"/></g>
+ <g class="reticle" opacity="0"><path d="M110 126v-24h24m122 0h24v24m0 118v24h-24m-122 0h-24v-24"/><g class="beam"><rect x="72" y="184" width="246" height="2" stroke="none" fill="url(#glow22)"/></g></svg>`
+}
+function scan22(){
+ const host=$('view')
+ if(page!==3&&!(page===1&&(S.scanning||scanRoot22?.isConnected)))return
+ if(!scanRoot22?.isConnected){
+  focus22=-1;old22=null
+  scanRoot22=document.createElement('section');scanRoot22.id='scan22'
+  scanRoot22.innerHTML='<div class="bay">'+chassis22()+'<div class="label22"></div><div class="caption"><small></small><b></b></div></div><div class="panel22"><div class="head22"><b>Опрос блоков</b><span></span></div><div class="bar22"><div></div></div><div class="parts22">'+modules22.map(([code],i)=>'<button class="partBtn" onclick="focus22=focus22==='+i+'?-1:'+i+';scan22()"><i>0'+(i+1)+'</i><span>'+esc(S.nodes[i][0])+'<small></small></span><em></em></button>').join('')+'</div><div class="tools22"><button id="run22"></button><button id="body22" onclick="focus22=-1;scan22()">Кузов</button><button id="motion22" onclick="motion22=!motion22;scan22()"></button></div></div>'
+  host.prepend(scanRoot22)
+ }
+ const el=scanRoot22,q=s=>el.querySelector(s),all=s=>el.querySelectorAll(s)
+ if(S.scanning)focus22=-1
+ let i=S.scanning&&S.count<6?S.count:focus22
+ let [code,title,x,y,z,angle]=modules22[i]||['E90','BMW 3 серии',130,230,.73,-27]
+ el.classList.toggle('still',!motion22)
+ if(old22!==i){
+  old22=i
+  q('.bay').classList.toggle('zoom',i>=0)
+  q('.lens').style.transform='translate(195px,185px) rotate('+angle+'deg) scale('+z+') translate('+(-x)+'px,'+(-y)+'px)'
+  all('.part').forEach((p,j)=>p.classList.toggle('hot',i===j))
+  q('.reticle').setAttribute('opacity',i>=0?'1':'0')
+ }
+ q('.beam').style.display=S.scanning&&i>=0&&motion22?'':'none'
+ q('.label22').textContent=(S.demo?'ДЕМО':'E90')+'  /  УСЛОВНАЯ СХЕМА'
+ q('.caption small').textContent=code+'  ·  '+(i>=0?(S.scanning?'Чтение':S.nodes[i][1]):S.count===6?'Опрос завершён':S.count?'Опрос остановлен':'Общий вид')
+ q('.caption b').textContent=title
+ q('.head22 span').textContent=S.count+' / 6'
+ q('.bar22 div').style.width=S.count*100/6+'%'
+ all('.partBtn').forEach((b,j)=>{
+  let state=S.nodes[j][1],active=i===j,waiting=state==='Нет проверки',ok=state==='Ошибок нет',warning=!waiting&&!ok&&state!=='Ответил'
+  b.disabled=S.scanning;b.className='partBtn'+(active?' on':'')+(ok?' ok':warning?' warn':'')
+  b.querySelector('small').textContent=modules22[j][0]+' · '+(active&&S.scanning?'Опрос…':state)
+  b.querySelector('em').textContent=active&&S.scanning?'◉':ok?'✓':warning?'!':waiting?'·':'↗'
+ })
+ let run=q('#run22'),demo=!S.demo&&!S.online
+ run.textContent=S.scanning?'Остановить':demo?'Демо-опрос':S.count?'Повторить':'Опросить блоки'
+ run.disabled=!S.scanning&&(S.live||S.linked&&!S.online||S.busy90||S.gear19.busy||S.replay)
+ run.onclick=()=>send(demo&&!S.scanning?'demoScan22':'check')
+ q('#body22').disabled=S.scanning
+ q('#motion22').textContent=motion22?'Без движения':'Анимация'
+}
+
+function render(){scan22();let content=$("content");
  let grid='<div class="grid">'+names.slice(0,3).map((n,k)=>'<button class="card metric" onclick="detail('+k+')"><div class="row"><span style="display:flex;color:'+colors[k]+'">'+icon(11+k)+'</span>'+n+'</div><strong id="val'+k+'"></strong><svg class="graph" preserveAspectRatio="none" viewBox="0 0 300 58" id="g'+k+'"></svg></button>').join('')+'</div>'
  if(page==0)content.innerHTML='<div class="card hero">'+bodywork()+'<div class="tag">'+icon(10)+' '+(S.demo?"Учебный автомобиль":"Мой автомобиль")+'</div><h3>'+(esc(S.model))+'</h3><p>'+(esc(S.engine||S.state))+'</p><button class="primary" onclick="go(1);if(S.demo&&!S.scanning&&!S.live)send(&quot;check&quot;)">'+icon(1)+''+(S.demo?"Начать проверку":"Диагностика")+'</button></div><div class="row section"><h2>Показания двигателя</h2><button class="link" onclick="go(2)">Все приборы '+icon(14)+'</button></div>'+grid+report()
  if(page==8)content.innerHTML=gearView19()
  if(page==7)content.innerHTML=mediaPage()+phone18()+usbPanel()
  if(page==2)content.innerHTML=panel90()
  if(page==1)content.innerHTML='<div class="card pad"><h2>'+esc(S.message)+'</h2><p>'+esc(S.usb)+'<br>'+esc(S.identity)+'</p><div class="flex">'+linkButtons()+btn("Проверить кабель","usb")+btn("Журнал","journal")+btn("Справочник","guide")+(S.report?btn("PDF","pdf"):'')+'</div>'+(S.demo?'<div class="flex">'+choose(S.scenarios,S.scenario,'scenario')+btn(S.scanning?'Остановить':'Опросить блоки','check',S.live)+(S.faults.length?btn('Убрать примеры','remove',false,-1):'')+'</div>'+track():S.windows?'<div class="flex">'+btn("Прочитать ошибки","read",S.readDisabled)+btn(S.scanning?"Остановить":"Опросить блоки","check",!S.online||S.live)+'</div>'+track():'<p>Подключение к ЭБУ через EDIABAS доступно в Windows.</p>' )+'</div><div class="card list">'+S.faults.map(([code,name],i)=>row(1,esc(code),esc(name),'fault('+i+')')).join('')+'</div>'
- if(page==3)content.innerHTML='<div class="flex">'+btn(S.scanning?'Остановить':'Опросить блоки','check',(!S.demo&&!S.online)||S.live)+'</div>'+track()+'<div class="card list">'+S.nodes.map(([n,v])=>row(3,esc(n),esc(v),'go(1)')).join('')+'</div>'
+ if(page==3)content.innerHTML='<div class="flex">'+(S.demo?btn('Выйти из демо','demo',S.scanning):'')+'<button onclick="go(1)">Подробная диагностика</button></div>'
  if(page==4){content.innerHTML=lights();document.querySelectorAll("[data-lamp]").forEach(v=>v.classList.toggle("lit",S.lamps.includes(v.dataset.lamp)))}
  if(page==5)content.innerHTML=historyPage()
  if(page==6)content.innerHTML='<div class="card list">'+row(7,'Снегопад',flakes?'Включён во всём приложении':'Выключен','toggleSnow()')+row(8,'Оформление',dark?'Тёмное':'Светлое','theme()')+row(10,'Модель и двигатель',esc(S.model),'specDialog()')+row(10,'Цвет E90',esc(S.paint||'Серебристый'),'colorDialog()')+row(6,'Крупные кнопки',S.large?'Включены':'Выключены','send(&quot;large&quot;,!S.large)')+row(6,'Скрывать идентификаторы',S.private?'Включено':'Выключено','send(&quot;private&quot;,!S.private)')+row(1,'Базовая E90 Diagnostics · '+esc(S.button),esc(S.update)+' · Проверка ежедневно. Установщик базовой версии не обновляет Plus.','send(&quot;update&quot;)')+row(0,'Старый интерфейс','Вернуться к классическому оформлению','send(&quot;classic&quot;)')+'</div>'
@@ -282,7 +406,7 @@ function receive(next){
  let prev=S;S=next;if(prev&&(prev.demo!==S.demo||prev.replay!==S.replay||prev.live!==S.live||prev.source!==S.source||prev.online!==S.online)){freeze18=null;idx18=null}if(names.length===3)for(let [n,u] of S.channels90){names.push(n);units.push(u);colors.push(tones90[(names.length-1)%6])}if($('inpa90').open)sync90();document.body.classList.toggle('hasCable',!!S.cable);if(prev&&(prev.private!=S.private||prev.demo!=S.demo))$('modal').close();if(prev&&(!prev.gear19.busy&&S.gear19.busy||prev.gear19.source!==S.gear19.source))focus19=-1;let {points,lamps,gear19,...rest}=S;delete rest.recorded;if(rest.online)delete rest.identityTime;let key=JSON.stringify(rest)
  dark=S.dark;flakes=S.snow;document.body.classList.toggle('dark',dark);document.body.classList.toggle('large',S.large)
  $('connection').innerHTML='<i></i>'+esc(S.demo?'Демо-режим':S.state)
- if(!prev)go(S.preview21?8:0)
+ if(!prev){go(S.scanPreview?3:S.preview21?8:0);if(S.scanPreview)setTimeout(()=>{if(page===3&&!S.scanning&&!S.demo&&!S.online)send('demoScan22')},1400)}
  else if(key!=window.lastKey)render()
  else update()
  window.lastKey=key

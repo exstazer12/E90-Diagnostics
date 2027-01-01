@@ -771,10 +771,10 @@ class Features:
                         if i == 0 and self.diag_report is None
                         else (["ДЕМО  •  HW 02  •  ПО 1.0"], codes)
                     )
-                    self.root.after(350, lambda: step(i + 1))
+                    self.root.after(2100 if i < len(tm.MODULES)-1 else 350, lambda: step(i + 1))
                 self.redraw_nodes()
 
-            step()
+            self.root.after(2100, step)
         elif self.controls and self.state == "Подключено":
             self.controls.put(("scan", token))
         else:

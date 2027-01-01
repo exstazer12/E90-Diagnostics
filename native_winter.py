@@ -119,7 +119,7 @@ class NativeWinter:
         spec = paint.vehicle_spec(s, a.car_key(), demo)
         model, engine = paint.spec_labels(spec)
         return dict(
-            preview21="--gear-preview" in sys.argv,gear19=self.gear19.data,usbPacks=self.usbPacks,usbCheck=self.usbCheck,usbChecking=self.usbChecking,media90=self.media90, mediaFiles=self.mediaFiles,mediaResult=self.result90 if self.mediaKey else "",mediaKey=self.mediaKey,channels90=[(n,u) for n,_,_,u,_,_ in tm.EXTRA], profiles90=self.profiles90, result90=self.result90, busy90=self.busy90,
+            scanPreview="--scan-preview" in sys.argv,preview21="--gear-preview" in sys.argv,gear19=self.gear19.data,usbPacks=self.usbPacks,usbCheck=self.usbCheck,usbChecking=self.usbChecking,media90=self.media90, mediaFiles=self.mediaFiles,mediaResult=self.result90 if self.mediaKey else "",mediaKey=self.mediaKey,channels90=[(n,u) for n,_,_,u,_,_ in tm.EXTRA], profiles90=self.profiles90, result90=self.result90, busy90=self.busy90,
             windows=sys.platform == "win32",
             online=a.state == "Подключено",
             linked=a.controls is not None,
@@ -308,6 +308,12 @@ class NativeWinter:
             a.demo()
         elif cmd == "scenario" and value in tm.SCENARIOS and a.state == "Демо":
             a.set_scenario(value)
+        elif cmd == "demoScan22":
+            if not (a.controls or a.live or a.scan_event or a.playback or self.busy90 or a.diag_busy) and a.state not in ("Демо","Подключено"):
+                a.demo()
+                if a.state=="Демо":
+                    a.map_window()
+                    a.start_map()
         elif cmd == "check":
             if a.scan_event:
                 a.stop_map()
