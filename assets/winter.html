@@ -61,6 +61,15 @@ dialog{overscroll-behavior:contain}
 <label><input type="checkbox" id="prg18" onchange="list90()"> Только с файлом PRG</label><p>Два чтения ошибок одного блока сравниваются в текущем сеансе. При смене машины очисти сравнения.</p><button onclick="send(&quot;reset20&quot;)">Очистить сравнения в программе</button><p id="count90"></p><pre id="result90"></pre><div id="rows90"></div></dialog>
 <style>
 #scan22{--ice:#65dcff;color:#edf6ff;background:#0a1422;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(245px,1fr);border-radius:24px;overflow:hidden;margin:0 0 18px;box-shadow:0 12px 30px #06142621;border:1px solid #789bc332}
+
+#scan22 .studio23{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#192f43,#060e19 78%);transition:opacity .24s}
+#scan22 .zoom .studio23:has(img){opacity:1;transition-delay:.32s}
+#scan22 .shot23{position:absolute;inset:49px 4% 76px;container-type:size;display:grid;place-items:center;opacity:0;transform:scale(.88);transition:opacity .19s,transform .28s}
+#scan22 .shot23.show23{opacity:1;transform:none;transition:opacity .36s .26s,transform .65s cubic-bezier(.18,.75,.22,1) .18s}
+#scan22 .shot23>div{position:relative;overflow:hidden;width:min(100cqw,calc(99cqh * var(--ratio)));aspect-ratio:var(--ratio);mix-blend-mode:screen}
+#scan22 .shot23 img{position:absolute;max-width:none;height:auto}
+#scan22 .shot23{mix-blend-mode:screen}
+#scan22.still .studio23,#scan22.still .shot23{transition:none}
 #scan22 .bay{position:relative;overflow:hidden;isolation:isolate;min-height:360px;background:radial-gradient(ellipse at 48% 47%,#204661,#0c1d30 61%,#081322)}
 #scan22 .bay:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#91dbff0a 1px,transparent 1px),linear-gradient(90deg,#91dbff0a 1px,transparent 1px);background-size:22px 22px}
 #scan22 .bay>svg{position:absolute;width:100%;height:100%;inset:0;fill:none;stroke:none;overflow:hidden}
@@ -272,6 +281,11 @@ const modules22=[
  ['IHKA','Климат-контроль',132,147,3.9,0]
 ]
 let focus22=-1,motion22=!reduce,scanRoot22,old22=null
+function studio23(){
+ const crops=[[0,0,620,439],[640,0,640,430],[0,440,615,410],[630,438,650,410],[0,855,600,425],[610,865,670,359]]
+ return '<div class="studio23" aria-hidden="true">'+crops.map(([x,y,w,h])=>
+ '<div class="shot23" style="--ratio:'+w/h+'"><div><img alt="" src="modules23.png" style="width:'+128000/w+'%;left:'+(-100*x/w)+'%;top:'+(-100*y/h)+'%"></div></div>').join('')+'</div>'
+}
 function chassis22(){
  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
  const bolts=(x,y,n,gap)=>repeat(n,i=>'<circle cx="'+x+'" cy="'+(y+i*gap)+'" r="1.55" fill="#dbeaf3" stroke="#263b51" stroke-width=".7"/>')
@@ -311,15 +325,17 @@ function scan22(){
  if(!scanRoot22?.isConnected){
   focus22=-1;old22=null
   scanRoot22=document.createElement('section');scanRoot22.id='scan22'
-  scanRoot22.innerHTML='<div class="bay">'+chassis22()+'<div class="label22"></div><div class="caption"><small></small><b></b></div></div><div class="panel22"><div class="head22"><b>Опрос блоков</b><span></span></div><div class="bar22"><div></div></div><div class="parts22">'+modules22.map(([code],i)=>'<button class="partBtn" onclick="focus22=focus22==='+i+'?-1:'+i+';scan22()"><i>0'+(i+1)+'</i><span>'+esc(S.nodes[i][0])+'<small></small></span><em></em></button>').join('')+'</div><div class="tools22"><button id="run22"></button><button id="body22" onclick="focus22=-1;scan22()">Кузов</button><button id="motion22" onclick="motion22=!motion22;scan22()"></button></div></div>'
+  scanRoot22.innerHTML='<div class="bay">'+chassis22()+studio23()+'<div class="label22"></div><div class="caption"><small></small><b></b></div></div><div class="panel22"><div class="head22"><b>Опрос блоков</b><span></span></div><div class="bar22"><div></div></div><div class="parts22">'+modules22.map(([code],i)=>'<button class="partBtn" onclick="focus22=focus22==='+i+'?-1:'+i+';scan22()"><i>0'+(i+1)+'</i><span>'+esc(S.nodes[i][0])+'<small></small></span><em></em></button>').join('')+'</div><div class="tools22"><button id="run22"></button><button id="body22" onclick="focus22=-1;scan22()">Кузов</button><button id="motion22" onclick="motion22=!motion22;scan22()"></button></div></div>'
   host.prepend(scanRoot22)
  }
+ scanRoot22.querySelectorAll('.shot23 img').forEach(img=>img.onerror=()=>img.remove())
  const el=scanRoot22,q=s=>el.querySelector(s),all=s=>el.querySelectorAll(s)
  if(S.scanning)focus22=-1
  let i=S.scanning&&S.count<6?S.count:focus22
  let [code,title,x,y,z,angle]=modules22[i]||['E90','BMW 3 серии',130,230,.73,-27]
  el.classList.toggle('still',!motion22)
  if(old22!==i){
+  all('.shot23').forEach((p,j)=>p.classList.toggle('show23',i===j))
   old22=i
   q('.bay').classList.toggle('zoom',i>=0)
   q('.lens').style.transform='translate(195px,185px) rotate('+angle+'deg) scale('+z+') translate('+(-x)+'px,'+(-y)+'px)'
@@ -327,7 +343,7 @@ function scan22(){
   q('.reticle').setAttribute('opacity',i>=0?'1':'0')
  }
  q('.beam').style.display=S.scanning&&i>=0&&motion22?'':'none'
- q('.label22').textContent=(S.demo?'ДЕМО':'E90')+'  /  УСЛОВНАЯ СХЕМА'
+ q('.label22').textContent=(S.demo?'ДЕМО':'E90')+(i<0?'  /  УСЛОВНАЯ СХЕМА':'  /  ИЛЛЮСТРАЦИЯ')
  q('.caption small').textContent=code+'  ·  '+(i>=0?(S.scanning?'Чтение':S.nodes[i][1]):S.count===6?'Опрос завершён':S.count?'Опрос остановлен':'Общий вид')
  q('.caption b').textContent=title
  q('.head22 span').textContent=S.count+' / 6'

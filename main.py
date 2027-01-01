@@ -60,7 +60,7 @@ class App(Winter, Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.8.4 · E90 Plus 22")
+        root.title("E90 Diagnostics  /  v0.8.4 · E90 Plus 23")
         root.geometry("1160x790")
         place_on_right(root)
         root.minsize(640, 450)
