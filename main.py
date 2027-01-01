@@ -60,9 +60,10 @@ class App(Winter, Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.8.4")
+        root.title("E90 Diagnostics  /  v0.8.4 · E90 Plus 21")
         root.geometry("1160x790")
-        root.minsize(940, 680)
+        place_on_right(root)
+        root.minsize(640, 450)
         root.configure(bg=BG)
         try:
             self.icon = tk.PhotoImage(file=asset_path("assets/e90-diagnostics.png"))
@@ -162,7 +163,7 @@ class App(Winter, Features, LightPanel):
         self.update_label = self.label(self.body, "", 10, MUTED, bg=BG)
         self.update_label.pack(anchor="w")
         if "--self-test" not in sys.argv:
-            root.after(500, self.check_updates)
+            root.after(500, self.periodic_plus_check)
         self.next_scan = 0
         self.nav = {}
         for key, title, fn in [
@@ -240,7 +241,7 @@ class App(Winter, Features, LightPanel):
         self.refresh()
         self.root.after(150, self.poll)
         if self.settings["large"]:
-            self.root.minsize(1120, 760)
+            self.root.minsize(760, 520)
         self.paint()
 
         if (
@@ -371,6 +372,11 @@ class App(Winter, Features, LightPanel):
                 self.events.put((kind, result))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def periodic_plus_check(self):
+        self.root.after(86400000,self.periodic_plus_check)
+        if not self.controls and not self.live:
+            self.check_updates()
 
     def check_updates(self):
         if self.checking or self.updating or self.update_info:
@@ -1019,6 +1025,31 @@ def monitor(commands, events):
     finally:
         events.put(("end", error))
 
+
+def place_on_right(root):
+    """Use the rightmost work area when explicitly requested by the launcher."""
+    if sys.platform != 'win32' or '--right-screen' not in sys.argv:
+        return
+    import ctypes
+    from ctypes import wintypes as w
+    class Info(ctypes.Structure):
+        _fields_=[('size',w.DWORD),('screen',w.RECT),('work',w.RECT),('flags',w.DWORD)]
+    areas=[]
+    user=ctypes.windll.user32
+    @ctypes.WINFUNCTYPE(w.BOOL,w.HANDLE,w.HDC,ctypes.POINTER(w.RECT),w.LPARAM)
+    def visit(handle,dc,rect,param):
+        info=Info()
+        info.size=ctypes.sizeof(info)
+        if user.GetMonitorInfoW(w.HANDLE(handle),ctypes.byref(info)):
+            r=info.work
+            areas.append((r.left,r.top,r.right-r.left,r.bottom-r.top))
+        return True
+    user.EnumDisplayMonitors(None,None,visit,0)
+    if len(areas)<2:return
+    x,y,width,height=max(areas)
+    if x<0 or y<0:return
+    a,b=min(1280,width-60),min(850,height-90)
+    root.geometry(f'{a}x{b}+{x+(width-a)//2}+{y+(height-b)//2-15}')
 
 if __name__ == "__main__":
     root = tk.Tk()
