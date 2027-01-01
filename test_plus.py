@@ -53,3 +53,40 @@ class GearTests(unittest.TestCase):
         self.assertIn("пропущено",ui.compare20("GS19",[{}],history))
         self.assertIn("Первое",ui.compare20("MASK60",[dict(F_ANZ=0)],history))
         self.assertIn("Не встретились: 4F82",ui.compare20("GS19",[dict(F_ANZ=0)],history))
+
+    def test_forward_changes(self):
+        rows=[[0,1],[1,2],[2,3],[3,2],[4,7],[5,1],[8,2],[9,None],[10,4]]
+        self.assertEqual(ui.shifts19(rows),[1,2,3])
+        self.assertEqual(ui.events19(rows),[2])
+
+    def test_adaptations_roundtrip(self):
+        raw=[[1,"10 FF 00"],[2,"Нет данных"]]
+        self.gear.set(rows=[],raw=raw,source="GS19 · автомобиль")
+        with patch.object(ui.filedialog,"asksaveasfilename",return_value=self.path):
+            self.gear.export(None)
+        data=ui.load_gear_csv(self.path)
+        self.assertEqual(data["raw"],raw)
+        self.assertEqual(data["rows"],[])
+        self.assertIn("10 FF 00",ui.gear_report(data))
+
+    def test_reject_invalid_adaptations(self):
+        for v in ("1;FF 0","1;=1+1","2;01","1;AA;BB","1;AA\nGS19 · автомобиль;1;FF"):
+            self.path.write_text("Источник;Группа;HEX\nGS19 · автомобиль;"+v,"utf8")
+            with self.assertRaises(ValueError):
+                ui.load_gear_csv(self.path)
+
+    def test_service_report(self):
+        d=ui.load_gear_csv(self.path)
+        report=ui.gear_report(d)
+        self.assertIn("3 → 2",report)
+        self.assertIn("Δ мотора",report)
+        self.assertIn("2 → 3",report)
+
+    def test_six_gear_demo(self):
+        self.gear.start("cycle")
+        d=self.gear.data
+        self.assertEqual([d["rows"][i][1] for i in [0]+d["shifts"]],[1,2,3,4,5,6,5,4,3,2,1])
+        self.assertEqual(d["events"],[24])
+        with patch.object(ui.filedialog,"asksaveasfilename",return_value=self.path):
+            self.gear.export(None)
+        self.assertEqual(ui.load_gear_csv(self.path)["rows"],d["rows"])

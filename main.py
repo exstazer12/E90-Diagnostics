@@ -49,7 +49,7 @@ class App(Winter, Features, LightPanel):
         self.diag_message = (
             "Нажми «Подключить» для связи с ЭБУ."
             if os.name == "nt"
-            else "Связь с ЭБУ доступна в Windows. Для примеров нажми «Демо»."
+            else "Связь с ЭБУ доступна в Windows."
         )
         self.journal = deque(maxlen=100)
         self.last_state = None
@@ -60,7 +60,7 @@ class App(Winter, Features, LightPanel):
         self.controls = None
         self.last_reply = None
         self.fault_items = []
-        root.title("E90 Diagnostics  /  v0.8.4 · E90 Plus 25")
+        root.title("E90 Diagnostics  /  v0.9.1")
         root.geometry("1160x790")
         place_on_right(root)
         root.minsize(640, 450)
@@ -85,7 +85,8 @@ class App(Winter, Features, LightPanel):
             menu.add_command(
                 label=scenario, command=lambda value=scenario: self.set_scenario(value)
             )
-        menubar.add_cascade(label="Сценарии демо", menu=menu)
+        self.mode_menu = menubar, menu
+        self.menu_demo = False
         tools = tk.Menu(menubar, tearoff=0)
         for title, fn in [
             ("Справочник", self.guide),
@@ -132,6 +133,7 @@ class App(Winter, Features, LightPanel):
         self.usb_button = self.action(top, "Проверить кабель", self.scan)
         for btn in (self.link_button, self.demo_button, self.usb_button):
             btn.pack_configure(side="right")
+        self.demo_button.pack_forget()
         connection_info = tk.Frame(top, bg=BG)
         connection_info.pack(side="left", fill="x", expand=True, padx=7)
         self.status = self.label(connection_info, "", 12, RED, True, BG)
@@ -174,6 +176,10 @@ class App(Winter, Features, LightPanel):
             ("lights", "Свет", self.open_lights),
             ("guide", "Справочник", self.guide),
             ("garage", "Мой гараж", self.garage_page),
+            *((("gear", "АКПП", lambda:self.native.open_simple(8)),
+               ("media", "Мультимедиа", lambda:self.native.open_simple(7)),
+               ("profiles", "Профили INPA", lambda:self.native.open_simple(3)))
+              if sys.platform in ("win32","darwin") and "--self-test" not in sys.argv and "--studio" not in sys.argv else ()),
             ("preferences", "Настройки", self.preferences),
         ]:
             icon = {
@@ -184,9 +190,10 @@ class App(Winter, Features, LightPanel):
                 "lights": "☼",
                 "garage": "▱",
                 "guide": "▤",
-                "preferences": "⚙",
+                "preferences": "⚙", "gear":"⇅", "media":"♫", "profiles":"≡",
             }[key]
             button = self.themed_button(side, icon + "    " + title, fn, anchor="w")
+            button.configure(font=("Segoe UI",10),pady=4)
             button.nav = True
             self.nav[key] = button
             button.pack(
@@ -196,6 +203,15 @@ class App(Winter, Features, LightPanel):
                 pady=3,
             )
         self.paint_label = self.label(side, "", 11, MUTED)
+        def fit_sidebar(event):
+            if event.widget!=side:return
+            if event.height<735:
+                self.car.pack_forget()
+                self.paint_label.pack_forget()
+            elif not self.car.winfo_manager():
+                self.paint_label.pack(side="bottom",pady=4)
+                self.car.pack(side="bottom")
+        side.bind("<Configure>",fit_sidebar,add="+")
         self.paint_label.pack(side="bottom", pady=4)
         self.car = tk.Label(side, bg=PANEL, cursor="hand2", borderwidth=0)
         self.car.pack(side="bottom")
@@ -450,7 +466,7 @@ class App(Winter, Features, LightPanel):
 
         messagebox.showinfo(
             "О программе",
-            "E90 Diagnostics v0.8.4\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\nДемо содержит только учебные примеры ошибок.",
+            "E90 Diagnostics v0.9.1\nДиагностика двигателя через K+DCAN / EDIABAS в Windows.\n",
             parent=self.root,
         )
 
@@ -537,11 +553,22 @@ class App(Winter, Features, LightPanel):
         threading.Thread(target=check, daemon=True).start()
 
     def demo(self):
-        if self.controls:
+        ui=getattr(self,'native',None)
+        if self.controls is not None or self.state=="Подключено" or self.live or self.playback or self.scan_event or self.diag_busy:
             return
+        if ui and hasattr(ui,'switch_gear_mode'):
+            if ui.gear19.data['busy'] or ui.busy90:return
+            ui.switch_gear_mode(self.state!="Демо")
         if self.state == "Демо":
-            self.reset("Не подключено", "Демо выключено.")
+            self.reset("Не подключено", "Подключи автомобиль для диагностики.")
+            if hasattr(self, "_vehicle_trip"):
+                self.points,self.trip_source = self._vehicle_trip
+                del self._vehicle_trip
+                self.refresh()
             return
+        self._vehicle_trip = self.points,self.trip_source
+        self.points = deque(maxlen=self.points.maxlen)
+        self.trip_source = ""
         self.set_scenario(tm.SCENARIOS[0])
 
     def reset(self, state, message):
@@ -599,6 +626,13 @@ class App(Winter, Features, LightPanel):
             and active
             else "normal",
         )
+        if self.menu_demo != demo:
+            bar, scenarios = self.mode_menu
+            if demo:
+                bar.add_cascade(label="Сценарии демо", menu=scenarios)
+            else:
+                bar.delete("Сценарии демо")
+            self.menu_demo = demo
         self.demo_button.config(
             text="Выйти из демо" if demo else "Демо",
             state="disabled" if active else "normal",

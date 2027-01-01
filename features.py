@@ -244,7 +244,14 @@ class Features:
             w.config(**opts)
 
     def preferences(self):
-        win = self.window("preferences", "Настройки", "485x310")
+        win = self.window("preferences", "Настройки", "485x365")
+        def mode():
+            if self.live or self.playback or self.scan_event or self.controls is not None or self.diag_busy:
+                return
+            self.demo()
+            switch_mode.configure(text="Демо-режим · "+("включён" if self.state=="Демо" else "выключен"))
+        switch_mode=ttk.Button(win,text="Демо-режим · "+("включён" if self.state=="Демо" else "выключен"),command=mode)
+        switch_mode.pack(fill="x",padx=12,pady=4)
         legacy = tk.BooleanVar(win, value=self.settings.get("legacy", False))
         snow = tk.BooleanVar(win, value=self.settings.get("snow", True))
         controls = self.strip(win)
@@ -293,7 +300,7 @@ class Features:
                 if demo
                 else "сохранится для текущего VIN"
                 if key
-                else "включи демо или подключи машину с полным VIN"
+                else "подключи машину с полным VIN"
             ),
         )
         color = tk.StringVar(
@@ -913,6 +920,9 @@ class Features:
             messagebox.showerror(
                 "Не удалось прочитать запись", str(exc), parent=self.windows["live"]
             )
+            return
+        if (source=="demo") != (self.state=="Демо"):
+            messagebox.showinfo("Запись", "Файл относится к другому режиму. Переключи режим в настройках.", parent=self.windows["live"])
             return
         if self.points and not messagebox.askyesno(
             "Воспроизведение",

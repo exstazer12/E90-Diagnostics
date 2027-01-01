@@ -284,7 +284,7 @@ class WinterView:
             if not demo and not online:
                 if a.controls:
                     return
-                a.demo()
+                a.show_page("body")
                 self.draw()
             else:
                 a.show_page("body")
@@ -292,7 +292,7 @@ class WinterView:
                     a.start_diagnostics()
 
         title = (
-            "К ошибкам  →" if demo else "Прочитать ошибки" if online else "Открыть демо"
+            "К ошибкам  →" if demo else "Прочитать ошибки" if online else "Диагностика  →"
         )
         if a.controls and not online:
             title = "Диагностика  →"

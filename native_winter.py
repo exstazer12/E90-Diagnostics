@@ -37,7 +37,9 @@ class NativeWinter:
         self.result90 = ""
         self.busy90 = False
         self.gear19=Gear19()
-        if '--gear-preview' in sys.argv:self.gear19.start('demo')
+        self.saved_gear=None
+        self.compact="--compact" in sys.argv or a.settings.get("compact",False)
+        self.route=None
         self.history20={}
         self.photos = {}
         self.last = None
@@ -76,7 +78,7 @@ class NativeWinter:
         self.poll()
 
     def refresh(self):
-        self.visible = not self.app.settings.get("legacy")
+        self.visible = self.route is not None or not self.app.settings.get("legacy")
         self.web.setHidden_(not self.visible)
         self.last = None
         if sys.platform == "win32":
@@ -119,7 +121,7 @@ class NativeWinter:
         spec = paint.vehicle_spec(s, a.car_key(), demo)
         model, engine = paint.spec_labels(spec)
         return dict(
-            scanPreview="--scan-preview" in sys.argv,preview21="--gear-preview" in sys.argv,gear19=self.gear19.data,usbPacks=self.usbPacks,usbCheck=self.usbCheck,usbChecking=self.usbChecking,media90=self.media90, mediaFiles=self.mediaFiles,mediaResult=self.result90 if self.mediaKey else "",mediaKey=self.mediaKey,channels90=[(n,u) for n,_,_,u,_,_ in tm.EXTRA], profiles90=self.profiles90, result90=self.result90, busy90=self.busy90,
+            settingsStart="--settings" in sys.argv,compact=self.compact,route=self.route,gear19=self.gear19.data,usbPacks=self.usbPacks,usbCheck=self.usbCheck,usbChecking=self.usbChecking,media90=self.media90, mediaFiles=self.mediaFiles,mediaResult=self.result90 if self.mediaKey else "",mediaKey=self.mediaKey,channels90=[(n,u) for n,_,_,u,_,_ in tm.EXTRA], profiles90=self.profiles90, result90=self.result90, busy90=self.busy90,
             windows=sys.platform == "win32",
             online=a.state == "Подключено",
             linked=a.controls is not None,
@@ -202,10 +204,35 @@ class NativeWinter:
             )
             self.last = data
 
+    def switch_gear_mode(self, enabled):
+        if enabled:
+            self.saved_gear=self.gear19
+            self.gear19=Gear19()
+            self.gear19.start('cycle')
+        else:
+            self.gear19=self.saved_gear or Gear19()
+            self.saved_gear=None
+
+    def open_simple(self, page):
+        self.route=page
+        self.compact=True
+        self.refresh()
+
     def dispatch(self, cmd, value=None):
         a = self.app
         s = a.settings
         if not self.visible and cmd not in ("ready", "photos"):
+            return
+        if cmd=="compact":
+            if self.route is not None:
+                self.route=None
+                self.refresh()
+                self.app.show_page("body")
+            else:
+                self.compact=not self.compact
+                s["compact"]=self.compact
+                a.garage.save()
+            self.last=None
             return
         if cmd in ('usbDir','usbDoc','usbVerify'):
             root=Path(sys.executable).parent/'BMW-USB'
@@ -249,11 +276,16 @@ class NativeWinter:
         gear=self.gear19
         if cmd=="gear19":
             d=gear.data
-            if value in ('import','report'):gear_file_action(gear,a.root,value)
+            if value in ('demo','cycle') and a.state!='Демо':return
+            if value in ('import','report'):gear_file_action(gear,a.root,value,a.state=='Демо')
             elif value=="stop":gear.stop.set()
             elif value=="mark" and d['busy'] and not d.get('connecting') and d['rows']:gear.set(marks=sorted(set(d['marks']+[len(d['rows'])-1])))
+            elif isinstance(value,str) and value.startswith("mark:") and not d['busy']:
+                idx=value[5:]
+                if idx.isdecimal() and len(idx)<=4 and int(idx)<len(d['rows']):
+                    gear.set(marks=sorted(set(d['marks']) ^ {int(idx)}))
             elif value=="save":gear.export(a.root)
-            elif value=="demo" and not self.busy90:gear.start(value)
+            elif value in ("demo","cycle") and not self.busy90:gear.start(value)
             elif value in ("log","adapt") and not (self.busy90 or a.scan_event or a.live or a.controls is not None or a.playback or a.state=="Демо" or a.connect_button.cget("state")=="disabled"):
                 gear.start(value)
             return
@@ -265,7 +297,7 @@ class NativeWinter:
             if self.busy90:return
             self.mediaKey=value[0] if isinstance(value,list) and value and value[0] in MEDIA90 else ""
             if a.scan_event or a.live or a.controls is not None or a.state=="Демо" or a.connect_button.cget("state")=="disabled":
-                self.result90="Завершите текущий сеанс и демо перед отдельным чтением."
+                self.result90="Завершите текущий сеанс перед отдельным чтением."
                 return
             self.busy90=True
             self.result90="Чтение…"
@@ -305,15 +337,11 @@ class NativeWinter:
             a.set_style(True)
             return
         elif cmd == "demo":
+            if a.controls is not None or a.scan_event or a.live or a.playback or a.diag_busy or a.state=='Подключено':return
             a.demo()
+            self.last=None
         elif cmd == "scenario" and value in tm.SCENARIOS and a.state == "Демо":
             a.set_scenario(value)
-        elif cmd == "demoScan22":
-            if not (a.controls or a.live or a.scan_event or a.playback or self.busy90 or a.diag_busy) and a.state not in ("Демо","Подключено"):
-                a.demo()
-                if a.state=="Демо":
-                    a.map_window()
-                    a.start_map()
         elif cmd == "check":
             if a.scan_event:
                 a.stop_map()
@@ -377,7 +405,7 @@ class NativeWinter:
                 "csv": a.export_trip,
                 "play": a.replay,
             }[cmd]()
-        elif cmd in ("scene", "lamp", "clear"):
+        elif cmd in ("scene", "lamp", "clear") and a.state=="Демо":
             a.open_lights()
             if cmd == "clear":
                 a.stop_preview()
@@ -509,17 +537,42 @@ def get19(rows,n):
             return round(v) if 0<=v<=16000 and u in ('','u/min','rpm','1/min','/min','min-1') else None
         except (ValueError,TypeError,KeyError):continue
 
+def shifts19(rows):
+    return [i for i in range(1,len(rows))
+            if rows[i-1][1] in range(1,7) and rows[i][1] in range(1,7)
+            and rows[i-1][1]!=rows[i][1] and 0<rows[i][0]-rows[i-1][0]<=2]
+
 def events19(rows):
-    return [i for i in range(1,len(rows)) if rows[i-1][1]==2 and rows[i][1]==3 and 0<rows[i][0]-rows[i-1][0]<=2]
+    return [i for i in shifts19(rows) if rows[i-1][1]==2 and rows[i][1]==3]
 
 class Gear19:
     def __init__(self):
         self.stop=th19.Event()
-        self.data=dict(status='Выбери учебный пример или подключи GS19.',source='',rows=[],marks=[],events=[],raw=[],busy=False)
-    def set(self,**kw):self.data={**self.data,**kw}
+        self.data=dict(status='Подключи кабель для чтения GS19 или открой сохранённый CSV.',source='',rows=[],marks=[],events=[],raw=[],busy=False)
+    def set(self,**kw):
+        if 'rows' in kw:
+            kw['shifts']=shifts19(kw['rows'])
+            if kw.get('imported') or len(kw['rows'])==1 or kw.get('source')=='Учебный пример' or len(kw.get('raw',[]))==1:
+                kw['session']=self.data.get('session',0)+1
+        self.data={**self.data,**kw}
     def start(self,kind):
         if self.data['busy']:return
         self.stop.clear()
+        if kind=='cycle':
+            # Illustrative samples, not calibration or measured vehicle data.
+            sequence=[1,2,3,4,5,6,5,4,3,2,1]
+            speeds=[100,650,1100,1580,1980,2350,2250,1850,1480,1000,580,80]
+            rows=[]
+            for j,g in enumerate(sequence):
+                for step in range(12):
+                    t=len(rows)*0.5
+                    output=round(speeds[j]+(speeds[j+1]-speeds[j])*step/12)
+                    shaft=round(output*(4.17,2.34,1.52,1.14,.87,.69)[g-1])
+                    rpm=max(750,shaft+(110 if j<5 else 35))
+                    rows.append([t,g,round(46+t*.16,1),rpm,shaft,output])
+            self.set(imported=False,rows=rows,events=events19(rows),source='Учебный пример',
+                     marks=[],raw=[],status='Демо · разгон 1 → 6 и замедление 6 → 1 · синтетические данные')
+            return
         if kind=='demo':
             rows=[]
             for i in range(90):
@@ -544,6 +597,8 @@ class Gear19:
                     return ec._job_result_rows(ecu.job(ses,jobs[j]))
                 ec.identify((ses,ecu,jobs))
                 if kind=='adapt':
+                    if not any('STATUS_ADAPTIONSWERTE_'+str(i) in jobs for i in range(1,19)):
+                        raise ValueError('В профиле нет групп адаптаций GS19.')
                     raw=[]
                     for i in range(1,19):
                         if self.stop.is_set():break
@@ -614,8 +669,20 @@ def load_gear_csv(path):
     with open(path,encoding='utf-8-sig',newline='') as f:
         reader=csv.reader(f,delimiter=';',strict=True)
         header=next(reader,[])
+        if header==['Источник','Группа','HEX']:
+            import re
+            raw=[]
+            for row in reader:
+                if (len(row)!=3 or row[0]!='GS19 · автомобиль' or len(raw)>=18
+                        or row[1]!=str(len(raw)+1) or len(row[2])>12288 or
+                        (row[2]!='Нет данных' and not re.fullmatch(r'[a-fA-F0-9]{2}(?: [a-fA-F0-9]{2})*',row[2]))):
+                    raise ValueError(f'Некорректная группа адаптаций в строке {reader.line_num}')
+                raw.append([int(row[1]),row[2] if row[2]=='Нет данных' else row[2].upper()])
+            if not raw:raise ValueError('Нет групп адаптаций')
+            return dict(rows=[],events=[],marks=[],source='GS19 · автомобиль',raw=raw,
+                        imported=True,status=f'Адаптации из CSV · групп {len(raw)} из 18')
         if header not in (GS_HEADER,GS_HEADER[:5]+['Турбина об/мин']+GS_HEADER[6:]):
-            raise ValueError('Выбери CSV замера АКПП из Plus 19 или новее')
+            raise ValueError('Выбери CSV замера АКПП в совместимом формате')
         for line in reader:
             try:
                 if len(line)!=9 or len(rows)>=2000 or line[0] not in ('Учебный пример','GS19 · автомобиль') or (source and source!=line[0]):raise ValueError
@@ -637,9 +704,19 @@ def load_gear_csv(path):
 def gear_report(d):
     rows=d['rows']
     def show(v):return '—' if v is None else str(v)
-    lines=['E90 Diagnostics Plus 21 · АКПП GS19',('Из CSV · ' if d.get('imported') else '')+d['source'],
+    lines=['E90 Diagnostics 0.9.1 · АКПП GS19',('Из CSV · ' if d.get('imported') else '')+d['source'],
            f"Замеров {len(rows)} · Переходов 2 → 3 {len(d['events'])} · Меток {len(d['marks'])}",
            'Измерения получены последовательно. Переход передачи сам по себе не подтверждает неисправность.','']
+    if d.get('raw'):
+        return '\n'.join(lines[:2]+['Адаптации GS19 · HEX · без оценки износа']+
+                         [f'Группа {k:02}  {v}' for k,v in d['raw']])+'\n'
+    shifts=shifts19(rows)
+    lines.append(f'Смены передних передач · {len(shifts)}')
+    for i in shifts:
+        a,b=rows[i-1],rows[i]
+        delta=show(b[3]-a[3]) if None not in (a[3],b[3]) else '—'
+        lines.append(f'{b[0]} с   {a[1]} → {b[1]}   ATF {show(b[2])} °C   Δ мотора {delta} об/мин')
+    lines.append('')
     for k,label in enumerate(['Температура масла АКПП, °C','Мотор, об/мин','Входной вал, об/мин','Выходной вал, об/мин'],2):
         vs=[r[k] for r in rows if r[k] is not None]
         lines.append(label+(' · мин. '+show(min(vs))+' · макс. '+show(max(vs)) if vs else ' · нет данных')+f' · пропуски {len(rows)-len(vs)}')
@@ -651,14 +728,18 @@ def gear_report(d):
             lines.append(('> ' if i==j else '  ')+' | '.join(map(show,r)))
     return '\n'.join(lines)+'\n'
 
-def gear_file_action(gear,root,action):
+def gear_file_action(gear,root,action,demo=None):
     import csv
     if gear.data['busy']:return
     try:
         if action=='import':
             path=filedialog.askopenfilename(parent=root,title='Открыть запись GS19',filetypes=[('CSV','*.csv')])
-            if path:gear.set(**load_gear_csv(path))
-        elif action=='report' and gear.data['rows']:
+            if path:
+                data=load_gear_csv(path)
+                if demo is not None and (data['source']=='Учебный пример')!=demo:
+                    raise ValueError('Этот файл относится к другому режиму. Переключи режим в настройках.')
+                gear.set(**data)
+        elif action=='report' and (gear.data['rows'] or gear.data['raw']):
             path=filedialog.asksaveasfilename(parent=root,initialfile='GS19-'+t19.strftime('%Y%m%d-%H%M%S')+'.txt',defaultextension='.txt',filetypes=[('Текст','*.txt')])
             if path:
                 Path(path).write_text(gear_report(gear.data),encoding='utf-8-sig')

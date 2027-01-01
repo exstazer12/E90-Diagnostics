@@ -1,10 +1,14 @@
-# E90 Diagnostics · Winter Studio
+# E90 Diagnostics 0.9.1
+
+[Что нового в Windows](releases/v0.9.1.md) · [Руководство по проверке блоков](DIAGNOSTICS.md)
+
+Для macOS и Linux ниже указаны сборки 0.8.4.
 
 <img align="right" width="145" src="assets/car.png" alt="BMW E90 в мастерской">
 
 Русскоязычная диагностика BMW E90. Посмотри, как меняются показания двигателя, открой карточку ошибки и сохрани проверку для мастера. Для знакомства с программой достаточно ноутбука.
 
-**[Скачать 0.8.4](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.8.4)** · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение) · [Все изменения](releases/v0.8.4.md)
+**[Скачать 0.9.1](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.9.1)** · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение) · [Все изменения](releases/v0.9.1.md)
 
 <br clear="all">
 
@@ -16,7 +20,7 @@
 
 | Система | Загрузка | Что доступно |
 | --- | --- | --- |
-| Windows с EDIABAS | [Установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-Setup-0.8.4.exe) | Зимний обзор, демо, определение порта, чтение поддерживаемых блоков |
+| Windows с EDIABAS | [Установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.1/E90Diagnostics-Setup-0.9.1.exe) | Зимний обзор, демо, определение порта, чтение поддерживаемых блоков |
 | Mac с Apple Silicon | [Образ DMG](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-0.8.4-macOS-arm64.dmg) | Интерфейс Winter Studio на WebKit, демо, USB, записи, отчёты |
 | Ubuntu или Debian x64 | [Пакет DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-0.8.4-amd64.deb) | Зимний обзор, демо, USB, записи, отчёты |
 | Другие Linux x64 | [Архив TAR.GZ](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-0.8.4-Linux-x64.tar.gz) | Те же возможности в переносимой сборке |
@@ -25,7 +29,7 @@ Python и библиотеки интерфейса уже внутри. Выб�
 
 ## Первая проверка без автомобиля
 
-1. Открой **Диагностику** и включи **Демо**. Подключать кабель не нужно.
+1. Открой **Настройки** и включи **Демо-режим**. Подключать кабель не нужно.
 2. Выбери учебный сценарий. В «Все примеры» собраны шесть ошибок, в «Всё исправно» список пуст. Сценарий «Нет связи с ЭБУ» показывает отсутствие ответа.
 3. Открой **Блоки → Опросить блоки**. Если кнопка недоступна, останови замер в «Приборах». После опроса можно запустить запись снова.
 4. Вернись в **Диагностику**, открой P0301 и посмотри статус и учебный стоп-кадр. Для отчёта нажми **PDF**. При поиске онлайн в Google уходят обозначение модели и код ошибки без VIN.
@@ -119,11 +123,11 @@ Python и библиотеки интерфейса уже внутри. Выб�
 
 ## Windows
 
-[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-Setup-0.8.4.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
+[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.1/E90Diagnostics-Setup-0.9.1.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
 
 ```powershell
-$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.8.4.exe'
-Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-Setup-0.8.4.exe' -OutFile $file -ErrorAction Stop
+$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.9.1.exe'
+Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.1/E90Diagnostics-Setup-0.9.1.exe' -OutFile $file -ErrorAction Stop
 Start-Process -FilePath $file -Wait
 ```
 
@@ -209,7 +213,7 @@ Python 3.12 с Tkinter, в Windows x86. Для запуска Winter Studio из
 Windows и Linux проверяются в GitHub Actions. Для проверки Mac локально нужны Python 3.12 с Tkinter и доверенный локальный тег. Скрипт создаёт временное окружение, запускает тесты, собирает образ и проверяет запуск из него. Готовый образ остаётся в `dist`. Фоновый агент не устанавливается.
 
 ```bash
-./packaging/release-mac.sh v0.8.4
+./packaging/release-mac.sh v0.9.1
 ```
 
 Для нового релиза подготовь `releases/vX.Y.Z.md`, отправь тег в GitHub и запусти скрипт с этим тегом и флагом `--publish`. Нужен авторизованный GitHub CLI. Скрипт дождётся успешной проверки Windows и Linux, получит файлы того же коммита и опубликует все четыре пакета. Без флага публикации нет.
