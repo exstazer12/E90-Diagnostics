@@ -1,0 +1,55 @@
+name: Publish Windows package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Verify the portable release and package its files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.2/E90Diagnostics-0.9.2-Windows.zip'
+          Invoke-WebRequest $url -OutFile app.zip
+          if ((Get-FileHash app.zip).Hash -ne 'a78bc843b727171b23168e187baa95fe92548f57c103efb421e0a7f5b907128f') { throw 'Unexpected release digest' }
+          Expand-Archive app.zip -DestinationPath tools
+          foreach ($file in 'E90Diagnostics.exe','webview/WinterHost.exe','DIAGNOSTICS.md','PyDIABAS-LICENSE.txt') {
+            if (!(Test-Path "tools/$file")) { throw "Missing $file" }
+          }
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+              <PackageId>E90.Diagnostics.Windows</PackageId>
+              <Version>0.9.2</Version>
+              <Authors>exstazer12</Authors>
+              <Title>E90 Diagnostics for Windows</Title>
+              <Description>Portable E90 Diagnostics for Windows. Extract tools and run E90Diagnostics.exe. Requires WebView2. Demo and read-only diagnostics.</Description>
+              <RepositoryUrl>https://github.com/exstazer12/E90-Diagnostics</RepositoryUrl>
+              <RepositoryType>git</RepositoryType>
+              <PackageProjectUrl>https://github.com/exstazer12/E90-Diagnostics/wiki</PackageProjectUrl>
+              <PackageTags>BMW E90 EDIABAS diagnostics Windows</PackageTags>
+              <PackageReadmeFile>README.md</PackageReadmeFile>
+              <IncludeBuildOutput>false</IncludeBuildOutput>
+              <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+              <EnableDefaultItems>false</EnableDefaultItems>
+            </PropertyGroup>
+            <ItemGroup>
+              <None Include="tools/**/*" Pack="true" PackagePath="tools/%(RecursiveDir)" />
+              <None Include="tools/DIAGNOSTICS.md" Pack="true" PackagePath="README.md" />
+            </ItemGroup>
+          </Project>
+          '@ | Set-Content E90.csproj
+          dotnet pack E90.csproj -o package
+          if ($LASTEXITCODE) { throw 'Pack failed' }
+          $items = [IO.Compression.ZipFile]::OpenRead((Resolve-Path 'package/*.nupkg')).Entries.FullName
+          if ('tools/E90Diagnostics.exe' -notin $items -or 'tools/webview/WinterHost.exe' -notin $items) { throw 'Package layout invalid' }
+      - name: Publish to GitHub Packages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet nuget push package/E90.Diagnostics.Windows.0.9.2.nupkg --source https://nuget.pkg.github.com/exstazer12/index.json --api-key $env:GH_TOKEN
