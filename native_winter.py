@@ -704,7 +704,7 @@ def load_gear_csv(path):
 def gear_report(d):
     rows=d['rows']
     def show(v):return '—' if v is None else str(v)
-    lines=['E90 Diagnostics 0.9.1 · АКПП GS19',('Из CSV · ' if d.get('imported') else '')+d['source'],
+    lines=['E90 Diagnostics 0.9.2 · АКПП GS19',('Из CSV · ' if d.get('imported') else '')+d['source'],
            f"Замеров {len(rows)} · Переходов 2 → 3 {len(d['events'])} · Меток {len(d['marks'])}",
            'Измерения получены последовательно. Переход передачи сам по себе не подтверждает неисправность.','']
     if d.get('raw'):

@@ -1,6 +1,6 @@
-# E90 Diagnostics 0.9.1
+# E90 Diagnostics 0.9.2
 
-[Что нового в Windows](releases/v0.9.1.md) · [Руководство по проверке блоков](DIAGNOSTICS.md)
+[Что нового в Windows](releases/v0.9.2.md) · [Руководство по проверке блоков](DIAGNOSTICS.md)
 
 Для macOS и Linux ниже указаны сборки 0.8.4.
 
@@ -8,7 +8,7 @@
 
 Русскоязычная диагностика BMW E90. Посмотри, как меняются показания двигателя, открой карточку ошибки и сохрани проверку для мастера. Для знакомства с программой достаточно ноутбука.
 
-**[Скачать 0.9.1](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.9.1)** · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение) · [Все изменения](releases/v0.9.1.md)
+**[Скачать 0.9.2](https://github.com/exstazer12/E90-Diagnostics/releases/tag/v0.9.2)** · [Windows](#windows) · [Mac](#mac) · [Linux](#linux) · [Подключение](#подключение) · [Все изменения](releases/v0.9.2.md)
 
 <br clear="all">
 
@@ -20,7 +20,7 @@
 
 | Система | Загрузка | Что доступно |
 | --- | --- | --- |
-| Windows с EDIABAS | [Установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.1/E90Diagnostics-Setup-0.9.1.exe) | Зимний обзор, демо, определение порта, чтение поддерживаемых блоков |
+| Windows с EDIABAS | [Установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.2/E90Diagnostics-Setup-0.9.2.exe) | Зимний обзор, демо, определение порта, чтение поддерживаемых блоков |
 | Mac с Apple Silicon | [Образ DMG](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-0.8.4-macOS-arm64.dmg) | Интерфейс Winter Studio на WebKit, демо, USB, записи, отчёты |
 | Ubuntu или Debian x64 | [Пакет DEB](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-0.8.4-amd64.deb) | Зимний обзор, демо, USB, записи, отчёты |
 | Другие Linux x64 | [Архив TAR.GZ](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.8.4/E90Diagnostics-0.8.4-Linux-x64.tar.gz) | Те же возможности в переносимой сборке |
@@ -123,11 +123,11 @@ Python и библиотеки интерфейса уже внутри. Выб�
 
 ## Windows
 
-[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.1/E90Diagnostics-Setup-0.9.1.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
+[Скачать установщик EXE](https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.2/E90Diagnostics-Setup-0.9.2.exe) и открыть двойным щелчком. Или нажми **Win + X → Терминал → PowerShell**, скопируй три строки и нажми Enter.
 
 ```powershell
-$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.9.1.exe'
-Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.1/E90Diagnostics-Setup-0.9.1.exe' -OutFile $file -ErrorAction Stop
+$file = Join-Path $env:TEMP 'E90Diagnostics-Setup-0.9.2.exe'
+Invoke-WebRequest 'https://github.com/exstazer12/E90-Diagnostics/releases/download/v0.9.2/E90Diagnostics-Setup-0.9.2.exe' -OutFile $file -ErrorAction Stop
 Start-Process -FilePath $file -Wait
 ```
 
@@ -213,7 +213,7 @@ Python 3.12 с Tkinter, в Windows x86. Для запуска Winter Studio из
 Windows и Linux проверяются в GitHub Actions. Для проверки Mac локально нужны Python 3.12 с Tkinter и доверенный локальный тег. Скрипт создаёт временное окружение, запускает тесты, собирает образ и проверяет запуск из него. Готовый образ остаётся в `dist`. Фоновый агент не устанавливается.
 
 ```bash
-./packaging/release-mac.sh v0.9.1
+./packaging/release-mac.sh v0.9.2
 ```
 
 Для нового релиза подготовь `releases/vX.Y.Z.md`, отправь тег в GitHub и запусти скрипт с этим тегом и флагом `--publish`. Нужен авторизованный GitHub CLI. Скрипт дождётся успешной проверки Windows и Linux, получит файлы того же коммита и опубликует все четыре пакета. Без флага публикации нет.

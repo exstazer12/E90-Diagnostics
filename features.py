@@ -753,6 +753,9 @@ class Features:
     def stop_map(self):
         if self.scan_event:
             self.scan_event.set()
+            if self.state == "Демо":
+                self.scan_event = None
+                self.redraw_nodes()
 
     def start_map(self):
         if self.scan_event or self.live or self.diag_busy:
