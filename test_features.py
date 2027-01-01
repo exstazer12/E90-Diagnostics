@@ -53,8 +53,8 @@ class FeatureTests(unittest.TestCase):
             self.result({"STAT_MOTORTEMPERATUR_WERT": 2000}),
             self.result({"STAT_UBATT_WERT": 12.5}),
         ]
-        self.assertEqual(tm.sample((None, ecu, jobs)), (0, None, 12.5))
-        self.assertEqual(tm.sample((None, ecu, {})), (None, None, None))
+        self.assertEqual(tm.sample((None, ecu, jobs)), (0, None, 12.5) + (None,) * 20)
+        self.assertEqual(tm.sample((None, ecu, {})), (None,) * 23)
 
     def test_scan_cancel(self):
         commands = queue.Queue()
