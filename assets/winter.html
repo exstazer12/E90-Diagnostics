@@ -65,8 +65,8 @@ dialog{overscroll-behavior:contain}
 #scan22 .bay:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#91dbff0a 1px,transparent 1px),linear-gradient(90deg,#91dbff0a 1px,transparent 1px);background-size:22px 22px}
 #scan22 .bay>svg{position:absolute;width:100%;height:100%;inset:0;fill:none;stroke:none;overflow:hidden}
 #scan22 .lens{transform-origin:0 0;transition:none}
-#scan22 .shell{transition:opacity .8s;opacity:.97}
-#scan22 .inside{opacity:.08;transition:opacity .7s}
+#scan22 .shell{transition:opacity .8s;opacity:1}
+#scan22 .inside{opacity:0;transition:opacity .7s}
 #scan22 .zoom .shell{opacity:.14}
 #scan22 .zoom .inside{opacity:1}
 #scan22 .part{opacity:.58;transition:opacity .5s}
@@ -340,7 +340,7 @@ function chassis22(){
  <g class="inside" stroke-linejoin="round">
  <path d="M51 53Q130 16 209 53L216 385Q210 443 130 438Q50 443 44 385Z" fill="#102133" stroke="#6686a4" stroke-width="2"/>
  <g stroke="#86adca" opacity=".7"><path d="M52 93H208M52 364H208M130 198V367" stroke-width="9"/><path d="M52 93H208M52 364H208M130 198V367" stroke="#162b40" stroke-width="4"/></g>
- ${[46,214].map(x=>[94,365].map(y=>'<g transform="translate('+x+' '+y+')">'+wheel+'</g>').join('')).join('')}
+ ${[53,207].map(x=>[94,365].map(y=>'<g transform="translate('+x+' '+y+')">'+wheel+'</g>').join('')).join('')}
  <g stroke="#6b9ebd" stroke-width="1.4"><path d="M67 130L44 106M67 130L52 204V345L46 362M67 130L206 117L214 94M67 130L198 184V344L214 365"/><path d="M65 68V42H194V74M63 384H194M130 361L79 380M130 361L181 380"/></g>
  ${[66,150].map(x=>'<g transform="translate('+x+' 202)" stroke="#597590" fill="#1e334a"><rect width="44" height="75" rx="13"/><rect x="4" y="46" width="36" height="21" rx="6"/><path d="M9 10V40M35 10V40"/></g>').join('')}
  <rect x="64" y="294" width="132" height="44" rx="12" stroke="#526982" fill="#20354b"/>
