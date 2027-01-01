@@ -1,0 +1,27 @@
+name: Предложить функцию
+description: Идея для диагностики, интерфейса или отчётов
+title: "[Идея] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Какую задачу вы хотите решить?
+      description: Опишите ситуацию без VIN и личных данных.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Как должна работать функция?
+      description: Укажите раздел и желаемый результат.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Платформа
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux

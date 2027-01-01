@@ -1,0 +1,45 @@
+name: Сообщить об ошибке
+description: Сбой программы, проблемы с подключением или отображением
+title: "[Ошибка] "
+body:
+  - type: markdown
+    attributes:
+      value: "Перед отправкой удалите VIN, госномер, имя пользователя и другие личные данные."
+  - type: input
+    id: version
+    attributes:
+      label: Версия программы и операционная система
+      placeholder: E90 Diagnostics 0.9.2, Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Когда проявляется проблема?
+      options:
+        - Во время запуска или установки
+        - В демо-режиме
+        - При подключении к машине
+        - При работе с файлом
+        - Другое
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить ошибку?
+      description: Укажите раздел и последовательность действий. Для ошибок интерфейса добавьте размер окна и масштаб Windows.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что произошло и чего вы ожидали?
+      description: Можно приложить обезличенный скриншот или текст ошибки.
+    validations:
+      required: true
+  - type: input
+    id: equipment
+    attributes:
+      label: Автомобиль, блок и адаптер, если проблема связана с подключением
+      placeholder: E90, 2005, GS19, K+DCAN
