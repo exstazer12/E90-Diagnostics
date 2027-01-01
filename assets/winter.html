@@ -61,19 +61,10 @@ dialog{overscroll-behavior:contain}
 <label><input type="checkbox" id="prg18" onchange="list90()"> Только с файлом PRG</label><p>Два чтения ошибок одного блока сравниваются в текущем сеансе. При смене машины очисти сравнения.</p><button onclick="send(&quot;reset20&quot;)">Очистить сравнения в программе</button><p id="count90"></p><pre id="result90"></pre><div id="rows90"></div></dialog>
 <style>
 #scan22{--ice:#65dcff;color:#edf6ff;background:#0a1422;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(245px,1fr);border-radius:24px;overflow:hidden;margin:0 0 18px;box-shadow:0 12px 30px #06142621;border:1px solid #789bc332}
-
-#scan22 .studio23{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#192f43,#060e19 78%);transition:opacity .24s}
-#scan22 .zoom .studio23:has(img){opacity:1;transition-delay:.32s}
-#scan22 .shot23{position:absolute;inset:49px 4% 76px;container-type:size;display:grid;place-items:center;opacity:0;transform:scale(.88);transition:opacity .19s,transform .28s}
-#scan22 .shot23.show23{opacity:1;transform:none;transition:opacity .36s .26s,transform .65s cubic-bezier(.18,.75,.22,1) .18s}
-#scan22 .shot23>div{position:relative;overflow:hidden;width:min(100cqw,calc(99cqh * var(--ratio)));aspect-ratio:var(--ratio);mix-blend-mode:screen}
-#scan22 .shot23 img{position:absolute;max-width:none;height:auto}
-#scan22 .shot23{mix-blend-mode:screen}
-#scan22.still .studio23,#scan22.still .shot23{transition:none}
 #scan22 .bay{position:relative;overflow:hidden;isolation:isolate;min-height:360px;background:radial-gradient(ellipse at 48% 47%,#204661,#0c1d30 61%,#081322)}
 #scan22 .bay:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#91dbff0a 1px,transparent 1px),linear-gradient(90deg,#91dbff0a 1px,transparent 1px);background-size:22px 22px}
 #scan22 .bay>svg{position:absolute;width:100%;height:100%;inset:0;fill:none;stroke:none;overflow:hidden}
-#scan22 .lens{transform-origin:0 0;transition:transform 1.05s cubic-bezier(.22,.74,.15,1)}
+#scan22 .lens{transform-origin:0 0;transition:none}
 #scan22 .shell{transition:opacity .8s;opacity:.97}
 #scan22 .inside{opacity:.08;transition:opacity .7s}
 #scan22 .zoom .shell{opacity:.14}
@@ -281,11 +272,60 @@ const modules22=[
  ['IHKA','Климат-контроль',132,147,3.9,0]
 ]
 let focus22=-1,motion22=!reduce,scanRoot22,old22=null
-function studio23(){
- const crops=[[0,0,620,439],[640,0,640,430],[0,440,615,410],[630,438,650,410],[0,855,600,425],[610,865,670,359]]
- return '<div class="studio23" aria-hidden="true">'+crops.map(([x,y,w,h])=>
- '<div class="shot23" style="--ratio:'+w/h+'"><div><img alt="" src="modules23.png" style="width:'+128000/w+'%;left:'+(-100*x/w)+'%;top:'+(-100*y/h)+'%"></div></div>').join('')+'</div>'
+function glide24(node,target){
+ cancelAnimationFrame(node.frame24)
+ const from=node.pose24||[130,230,.73,-27], start=performance.now()
+ const distance=Math.hypot(target[0]-from[0],target[1]-from[1])
+ const duration=740+Math.min(390,distance*3)
+ function frame(now){
+  if(!node.isConnected)return
+  const t=motion22?Math.min(1,Math.max(0,(now-start)/duration)):1
+  const u=t*t*t*(10+t*(-15+6*t))
+  const pose=from.map((v,k)=>v+(target[k]-v)*u)
+  const lift=from[2]>1&&target[2]>1?Math.min(.5,distance*.005):0
+  pose[2]=Math.exp(Math.log(from[2])*(1-u)+Math.log(target[2])*u)*(1-lift*4*u*(1-u))
+  node.pose24=pose
+  const [x,y,z,a]=pose
+  node.setAttribute('transform','translate(195 182) rotate('+a+') scale('+z+') translate('+(-x)+' '+(-y)+')')
+  if(t<1)node.frame24=requestAnimationFrame(frame)
+ }
+ frame(start)
 }
+function detail24(root){
+ const add=(node,s)=>node.insertAdjacentHTML('beforeend',s)
+ const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+ const p=root.querySelectorAll('.part')
+ add(root.querySelector('defs'),`
+ <radialGradient id="dial24"><stop stop-color="#29394c"/><stop offset=".8" stop-color="#080f18"/><stop offset=".95" stop-color="#172637"/><stop offset="1" stop-color="#b2c5d5"/></radialGradient>
+ <linearGradient id="steel24"><stop stop-color="#344252"/><stop offset=".18" stop-color="#c1d4df"/><stop offset=".33" stop-color="#627989"/><stop offset=".65" stop-color="#a8bdca"/><stop offset="1" stop-color="#28384d"/></linearGradient>`)
+ const face=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#dial24)" stroke="#9bb6cb" stroke-width=".28"/>`
+ const pipe=d=>`<path d="${d}" fill="none" stroke="#070f18" stroke-width="2.7"/><path d="${d}" fill="none" stroke="#829baa" stroke-width="1.25"/><path d="${d}" fill="none" stroke="#c4d6e5" stroke-width=".36"/>`
+ root.querySelector('.inside').insertAdjacentHTML('afterbegin','<g/>')
+ p[0].insertAdjacentHTML('beforebegin',`<g opacity=".78">
+ <path d="M75 64V52Q130 40 185 52V64Z" fill="#060f19" stroke="#73899a"/>
+ ${many(43,i=>`<path stroke="#496171" stroke-width=".9" d="M${78+i*2.46} 53v10"/>`)}
+ ${[74,186].map(x=>face(x,88,12)+face(x,88,7)+face(x,88,3)).join('')}
+ ${pipe('M78 129H65Q59 129 59 121V106H91M160 112H189Q199 112 199 130V180Q199 192 185 192H146M80 138H84V197Q84 207 98 207H115')}
+ ${many(3,i=>pipe('M'+(157+i*5)+' 124v44q0 12 -5 18l-7 11v97'))}
+ </g>`)
+ add(p[0],`<rect x="113" y="61" width="17" height="74" rx="3" fill="#101925"/>
+ ${many(5,i=>`<path d="M${116+i*2.3} 65v64" stroke="#bad1e3" stroke-width="1"/>`)}
+ ${many(6,i=>pipe('M149 '+(69+i*11)+'q18 0 18 9h6'))}
+ ${face(138,75,5)}${face(138,75,3)}
+ <path stroke="#e2aa52" stroke-width="1" d="M136 75h4"/>
+ ${many(6,i=>face(137,90+i*7,2.4))}
+ <rect x="87" y="77" width="8" height="51" rx="4" fill="url(#steel24)"/>`)
+ add(p[1],`<path d="M104 165Q130 149 156 165L154 176H106Z" fill="url(#steel24)"/>
+ ${many(11,i=>`<path stroke="#334559" stroke-width="1.2" d="M${106+i*4.8} 174l${(5-i)*.8} -10"/>`)}
+ <path d="M113 178H147L141 206H119Z" fill="#152331"/>
+ ${many(8,i=>`<path d="M${116+i*.6} ${180+i*3.2}h${28-i*1.2}" stroke="#63788b" stroke-width="1.3"/>`)}
+ ${[110,150].map(x=>face(x,171,2)).join('')}${face(130,211,4)}`)
+ add(p[2],face(67,131,8)+face(67,131,5.9)+many(6,i=>face(i<3?55:79,123+i%3*7,2.2)+face(i<3?55:79,123+i%3*7,1)))
+ add(p[3],[79,99].map(x=>face(x,164,8.7)+many(31,i=>`<path transform="rotate(${-120+i*8} ${x} 164)" d="M${x} 156.7v${i%5?.7:1.55}" stroke="#e3f2ff" stroke-width=".26"/>`)+`<path stroke="#fc6c31" stroke-width=".55" d="M${x} 164l-5 3"/>`+face(x,164,1)).join(''))
+ add(p[4],`<rect x="122" y="224" width="16" height="12" rx="1" fill="url(#steel24)" stroke="#435769"/><path d="M130 226l5 8h-10Z" fill="#ffb940" stroke="#161d24" stroke-width=".4"/><path d="M130 229v2.5m0 .6v.6" stroke="#192637"/>${many(9,i=>`<path stroke="#58442b" d="M${123+i*1.7} 239v3"/>`)}`)
+ add(p[5],[118,146].map(x=>face(x,147,6.6)+face(x,147,4.4)+`<path d="M${x} 143v2" stroke="#f59156"/>`).join('')+`<rect x="126" y="142" width="12" height="9" fill="#07121c"/>${many(5,i=>`<path d="M${128+i*2} 149v-${i+1}" stroke="#ff894a" stroke-width="1.2"/>`)}`)
+}
+
 function chassis22(){
  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
  const bolts=(x,y,n,gap)=>repeat(n,i=>'<circle cx="'+x+'" cy="'+(y+i*gap)+'" r="1.55" fill="#dbeaf3" stroke="#263b51" stroke-width=".7"/>')
@@ -325,25 +365,24 @@ function scan22(){
  if(!scanRoot22?.isConnected){
   focus22=-1;old22=null
   scanRoot22=document.createElement('section');scanRoot22.id='scan22'
-  scanRoot22.innerHTML='<div class="bay">'+chassis22()+studio23()+'<div class="label22"></div><div class="caption"><small></small><b></b></div></div><div class="panel22"><div class="head22"><b>Опрос блоков</b><span></span></div><div class="bar22"><div></div></div><div class="parts22">'+modules22.map(([code],i)=>'<button class="partBtn" onclick="focus22=focus22==='+i+'?-1:'+i+';scan22()"><i>0'+(i+1)+'</i><span>'+esc(S.nodes[i][0])+'<small></small></span><em></em></button>').join('')+'</div><div class="tools22"><button id="run22"></button><button id="body22" onclick="focus22=-1;scan22()">Кузов</button><button id="motion22" onclick="motion22=!motion22;scan22()"></button></div></div>'
+  scanRoot22.innerHTML='<div class="bay">'+chassis22()+'<div class="label22"></div><div class="caption"><small></small><b></b></div></div><div class="panel22"><div class="head22"><b>Опрос блоков</b><span></span></div><div class="bar22"><div></div></div><div class="parts22">'+modules22.map(([code],i)=>'<button class="partBtn" onclick="focus22=focus22==='+i+'?-1:'+i+';scan22()"><i>0'+(i+1)+'</i><span>'+esc(S.nodes[i][0])+'<small></small></span><em></em></button>').join('')+'</div><div class="tools22"><button id="run22"></button><button id="body22" onclick="focus22=-1;scan22()">Кузов</button><button id="motion22" onclick="motion22=!motion22;scan22()"></button></div></div>'
+  detail24(scanRoot22)
   host.prepend(scanRoot22)
  }
- scanRoot22.querySelectorAll('.shot23 img').forEach(img=>img.onerror=()=>img.remove())
  const el=scanRoot22,q=s=>el.querySelector(s),all=s=>el.querySelectorAll(s)
  if(S.scanning)focus22=-1
  let i=S.scanning&&S.count<6?S.count:focus22
  let [code,title,x,y,z,angle]=modules22[i]||['E90','BMW 3 серии',130,230,.73,-27]
  el.classList.toggle('still',!motion22)
  if(old22!==i){
-  all('.shot23').forEach((p,j)=>p.classList.toggle('show23',i===j))
   old22=i
   q('.bay').classList.toggle('zoom',i>=0)
-  q('.lens').style.transform='translate(195px,185px) rotate('+angle+'deg) scale('+z+') translate('+(-x)+'px,'+(-y)+'px)'
+  glide24(q('.lens'),[x,y,z,angle])
   all('.part').forEach((p,j)=>p.classList.toggle('hot',i===j))
   q('.reticle').setAttribute('opacity',i>=0?'1':'0')
  }
  q('.beam').style.display=S.scanning&&i>=0&&motion22?'':'none'
- q('.label22').textContent=(S.demo?'ДЕМО':'E90')+(i<0?'  /  УСЛОВНАЯ СХЕМА':'  /  ИЛЛЮСТРАЦИЯ')
+ q('.label22').textContent=(S.demo?'ДЕМО':'E90')+'  /  УСЛОВНАЯ СХЕМА'
  q('.caption small').textContent=code+'  ·  '+(i>=0?(S.scanning?'Чтение':S.nodes[i][1]):S.count===6?'Опрос завершён':S.count?'Опрос остановлен':'Общий вид')
  q('.caption b').textContent=title
  q('.head22 span').textContent=S.count+' / 6'

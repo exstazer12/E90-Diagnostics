@@ -30,7 +30,7 @@ jobs:
         run: |
           $runtime = Join-Path $env:pythonLocation "vcruntime140.dll"
           if (!(Test-Path $runtime)) { throw "Missing x86 Visual C++ runtime" }
-          pyinstaller --add-binary "$runtime;." --hidden-import serial.tools.list_ports_windows --hidden-import pydiabas.ecu.base --hidden-import pydiabas.ediabas.api32 --noconfirm --clean --windowed --onefile --name E90Diagnostics --distpath dist/windows --workpath build/windows --icon assets/e90-diagnostics.ico --add-data "assets/winter.html:assets" --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/modules23.png:assets" --add-data "assets/studio-top.png:assets" --add-data "assets/winter.png:assets" --add-data "assets/crimson.png:assets" --add-data "assets/e90-diagnostics.png;assets" main.py
+          pyinstaller --add-binary "$runtime;." --hidden-import serial.tools.list_ports_windows --hidden-import pydiabas.ecu.base --hidden-import pydiabas.ediabas.api32 --noconfirm --clean --windowed --onefile --name E90Diagnostics --distpath dist/windows --workpath build/windows --icon assets/e90-diagnostics.ico --add-data "assets/winter.html:assets" --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/studio-top.png:assets" --add-data "assets/winter.png:assets" --add-data "assets/crimson.png:assets" --add-data "assets/e90-diagnostics.png;assets" main.py
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build Windows installer
@@ -74,7 +74,7 @@ jobs:
       - name: Install build tools
         run: python -m pip install -r requirements-build.txt
       - name: Build Linux application
-        run: pyinstaller --noconfirm --clean --onefile --name E90Diagnostics --icon assets/e90-diagnostics.png --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/modules23.png:assets" --add-data "assets/studio-top.png:assets" --add-data "assets/winter.png:assets" --add-data "assets/crimson.png:assets" --add-data "assets/e90-diagnostics.png:assets" main.py
+        run: pyinstaller --noconfirm --clean --onefile --name E90Diagnostics --icon assets/e90-diagnostics.png --add-data "assets/car.png:assets" --add-data "assets/e90-paints.png:assets" --add-data "assets/e90-top.png:assets" --add-data "assets/studio-top.png:assets" --add-data "assets/winter.png:assets" --add-data "assets/crimson.png:assets" --add-data "assets/e90-diagnostics.png:assets" main.py
       - name: Build Debian package and portable archive
         shell: bash
         run: |
