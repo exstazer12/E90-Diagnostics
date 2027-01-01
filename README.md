@@ -10,7 +10,7 @@
 [![Демо](https://img.shields.io/badge/Демо-без_автомобиля-167653?style=for-the-badge)](#demo)
 [![Исходники](https://img.shields.io/badge/Код-v0.9.2-30363d?style=for-the-badge&logo=github)](https://github.com/exstazer12/E90-Diagnostics/tree/v0.9.2)
 
-[Скачать](#download) · [Первый запуск](#demo) · [Возможности](#features) · [Подключение](#connect) · [Помощь](#help)
+[Wiki](https://github.com/exstazer12/E90-Diagnostics/wiki) · [Скачать](#download) · [Первый запуск](#demo) · [Возможности](#features) · [Подключение](#connect) · [Помощь](#help)
 
 <img src="docs/winter/overview.png" width="940" alt="Главный экран Winter Studio с автомобилем и показаниями двигателя">
 
@@ -96,7 +96,16 @@
 
 Перед отправкой снимка или журнала скройте VIN, госномер, личные данные и пути с именем пользователя.
 
+## Развитие проекта
+
+[План проверки на автомобиле](https://github.com/exstazer12/E90-Diagnostics/milestone/1) · [Доска проекта](https://github.com/users/exstazer12/projects/1) · [Результаты сборки](https://github.com/exstazer12/E90-Diagnostics/actions)
+
+В первую очередь проверяем подключение K+DCAN и показания АКПП GS19. В [справочнике](https://github.com/exstazer12/E90-Diagnostics/wiki) есть отдельные инструкции по подключению, записям АКПП и мультимедиа.
+
 ## Разработчикам
+
+[Пакет E90.Diagnostics.Windows](https://github.com/users/exstazer12/packages/nuget/package/E90.Diagnostics.Windows) содержит переносную сборку в папке `tools`. Для обычной установки используйте EXE или ZIP из раздела загрузок. Доступ к доске и реестру пакетов может требовать входа в GitHub.
+
 
 Код Windows-сборки находится в [теге v0.9.2](https://github.com/exstazer12/E90-Diagnostics/tree/v0.9.2). Ветка main пока содержит код 0.8.4. Для проверки нужной версии используйте тег.
 
