@@ -38,7 +38,15 @@ jobs:
               <EnableDefaultItems>false</EnableDefaultItems>
             </PropertyGroup>
             <ItemGroup>
-              <None Include="tools/**/*" Pack="true" PackagePath="tools/%(RecursiveDir)" />
+              <None Include="tools/DIAGNOSTICS.md" Pack="true" PackagePath="tools/DIAGNOSTICS.md" />
+              <None Include="tools/E90Diagnostics.exe" Pack="true" PackagePath="tools/E90Diagnostics.exe" />
+              <None Include="tools/PyDIABAS-LICENSE.txt" Pack="true" PackagePath="tools/PyDIABAS-LICENSE.txt" />
+              <None Include="tools/README.txt" Pack="true" PackagePath="tools/README.txt" />
+              <None Include="tools/webview/Microsoft.Web.WebView2.Core.dll" Pack="true" PackagePath="tools/webview/Microsoft.Web.WebView2.Core.dll" />
+              <None Include="tools/webview/Microsoft.Web.WebView2.WinForms.dll" Pack="true" PackagePath="tools/webview/Microsoft.Web.WebView2.WinForms.dll" />
+              <None Include="tools/webview/WebView2-LICENSE.txt" Pack="true" PackagePath="tools/webview/WebView2-LICENSE.txt" />
+              <None Include="tools/webview/WebView2Loader.dll" Pack="true" PackagePath="tools/webview/WebView2Loader.dll" />
+              <None Include="tools/webview/WinterHost.exe" Pack="true" PackagePath="tools/webview/WinterHost.exe" />
               <None Include="tools/DIAGNOSTICS.md" Pack="true" PackagePath="README.md" />
             </ItemGroup>
           </Project>
@@ -46,6 +54,7 @@ jobs:
           dotnet pack E90.csproj -o package
           if ($LASTEXITCODE) { throw 'Pack failed' }
           $items = [IO.Compression.ZipFile]::OpenRead((Resolve-Path 'package/*.nupkg')).Entries.FullName
+          $items
           if ('tools/E90Diagnostics.exe' -notin $items -or 'tools/webview/WinterHost.exe' -notin $items) { throw 'Package layout invalid' }
       - name: Publish to GitHub Packages
         shell: pwsh
